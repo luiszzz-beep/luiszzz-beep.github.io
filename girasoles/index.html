@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proyecto 02 // Flower Boy (Code Loop)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050505;
+      color: #e0e0e0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .back-btn {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 30;
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(5, 5, 5, 0.6);
+      backdrop-filter: blur(4px);
+      padding: 7px 13px;
+      border-radius: 4px;
+    }
+    .hud-top {
+      position: fixed;
+      top: 20px;
+      right: 16px;
+      z-index: 30;
+      font-size: 11px;
+      color: rgba(255, 245, 220, 0.75);
+      background: rgba(5, 5, 5, 0.45);
+      padding: 4px 8px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    .dedication {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: rgba(5, 5, 5, 0.78);
+      border: 1px solid rgba(255, 213, 79, 0.45);
+      color: #fff8e1;
+      padding: 9px 18px;
+      border-radius: 4px;
+      font-size: 13px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+    .dedication.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <a href="../" class="back-btn">← volver</a>
+  <div class="hud-top" id="timer">00:00 / 00:30</div>
+  <div class="dedication" id="dedication">&gt; para karina // flower_boy.js</div>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const timerEl = document.getElementById('timer');
+    const dedicationEl = document.getElementById('dedication');
+
+    let W, H;
+    let scene = {
+      sky: [],
+      sun: [],
+      rainbow: [],
+      clouds: [],
+      hills: [],
+      sunflowers: [],
+      boy: [],
+      wipeFlowers: []
+    };
+
+    let startTime = performance.now();
+    let showNote = false;
+    const LOOP_DURATION = 30.0;
+
+    const TOKENS = {
+      sky: ['~;', 'sky[]', '01', '::', 'glow()'],
+      sun: ['sun()', '@@', '**'],
+      rainbow: ['arc()', '==', '//'],
+      cloud: ['cloud{}', '()', '~~', 'air;'],
+      hill: ['hill;', ',,', ';;', 'grass[]'],
+      road: ['path()', '..', '--'],
+      petal: ['sunflower()', 'bloom{}', '01', 'gold;'],
+      center: ['seed[]', '@@', '##'],
+      stem: ['stem;', '||', 'ij'],
+      cap: ['cap()', '##', '01'],
+      skin: ['skin;', '::', '01'],
+      shirt: ['tee{}', '==', '[]', '//'],
+      pants: ['denim;', '##', '||']
+    };
+
+    function pick(type) {
+      const list = TOKENS[type];
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
+    }
+
+    function easeOutCubic(t) {
+      t = clamp01(t);
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      buildAll();
+    }
+    window.addEventListener('resize', resize);
+
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target.classList.contains('back-btn')) return;
+      showNote = !showNote;
+      dedicationEl.classList.toggle('visible', showNote);
+    });
+
+    function buildAll() {
+      scene = { sky: [], sun: [], rainbow: [], clouds: [], hills: [], sunflowers: [], boy: [], wipeFlowers: [] };
+      const stepX = Math.max(11, Math.floor(W / 46));
+      const stepY = Math.max(10, Math.floor(H / 72));
+      const horizonY = H * 0.67;
+
+      // 1. Cielo degradado exacto (ámbar arriba -> naranja -> rojo intenso abajo)
+      for (let y = 0; y < horizonY; y += stepY) {
+        const t = y / horizonY;
+        let r, g, b;
+        if (t < 0.5) {
+          const u = t / 0.5;
+          r = Math.round(252 - u * 12);
+          g = Math.round(168 - u * 96);
+          b = Math.round(18 - u * 8);
+        } else {
+          const u = (t - 0.5) / 0.5;
+          r = Math.round(240 - u * 95);
+          g = Math.round(72 - u * 64);
+          b = Math.round(10 + u * 16);
+        }
+        const col = `rgb(${r},${g},${b})`;
+        for (let x = 0; x < W; x += stepX * 1.55) {
+          scene.sky.push({
+            x: x + (Math.random() - 0.5) * 5,
+            y,
+            col,
+            txt: pick('sky'),
+            size: 9
+          });
+        }
+      }
+
+      // 2. Sol brillante izquierda (0:01)
+      const sunX = W * 0.21;
+      const sunY = H * 0.28;
+      const sunR = Math.min(W, H) * 0.048;
+      for (let r = 0; r <= sunR; r += 5) {
+        const count = Math.max(1, Math.round((2 * Math.PI * r) / 7));
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          scene.sun.push({
+            x: sunX + Math.cos(a) * r,
+            y: sunY + Math.sin(a) * r,
+            col: r < sunR * 0.65 ? '#ffffff' : '#ffe082',
+            txt: pick('sun'),
+            size: 9.5
+          });
+        }
+      }
+
+      // 3. Arcoíris curvo a la derecha (0:03)
+      const rbCx = W * 1.08;
+      const rbCy = H * 0.60;
+      const rbR = Math.min(W, H) * 0.44;
+      for (let a = Math.PI * 1.04; a < Math.PI * 1.48; a += 0.022) {
+        [
+          { dr: 0, col: 'rgba(255, 240, 160, 0.75)' },
+          { dr: 6, col: 'rgba(255, 190, 120, 0.60)' },
+          { dr: 12, col: 'rgba(210, 235, 255, 0.48)' }
+        ].forEach(band => {
+          scene.rainbow.push({
+            x: rbCx + Math.cos(a) * (rbR + band.dr),
+            y: rbCy + Math.sin(a) * (rbR + band.dr),
+            col: band.col,
+            txt: pick('rainbow'),
+            size: 9
+          });
+        });
+      }
+
+      // 4. Las 3 nubes del video (izquierda cruzando el sol, arriba centro-izq, derecha grande)
+      const cloudSpecs = [
+        { cx: W * 0.14, cy: H * 0.35, rx: W * 0.17, ry: H * 0.065, fromX: -W * 0.35, delay: 1.4 },
+        { cx: W * 0.29, cy: H * 0.15, rx: W * 0.11, ry: H * 0.026, fromX: -W * 0.25, delay: 1.6 },
+        { cx: W * 0.80, cy: H * 0.42, rx: W * 0.22, ry: H * 0.058, fromX: W * 0.38,  delay: 1.8 }
+      ];
+      cloudSpecs.forEach((c, idx) => {
+        const pts = [];
+        for (let i = 0; i < 120; i++) {
+          const u = (Math.random() - 0.5) * 2;
+          const v = (Math.random() - 0.5) * 2;
+          if (u * u + v * v <= 1) {
+            const bump = Math.cos(u * 4.5) * 8 * (v < 0 ? 1 : 0.2);
+            const px = c.cx + u * c.rx;
+            const py = c.cy + v * c.ry - bump;
+            const col = v > 0.28 ? '#f48fb1' : (v > -0.08 ? '#ffe0b2' : '#fffdf9');
+            pts.push({ x: px, y: py, col, txt: pick('cloud'), phase: u * 3 + idx });
+          }
+        }
+        scene.clouds.push({ fromX: c.fromX, delay: c.delay, pts });
+      });
+
+      // 5. Colinas verdes + camino serpenteante izquierdo (0:03)
+      const hillTop = H * 0.62;
+      const fieldTop = H * 0.77;
+      for (let y = hillTop; y < fieldTop; y += stepY * 0.82) {
+        const ty = (y - hillTop) / (fieldTop - hillTop);
+        for (let x = 0; x < W; x += stepX * 1.05) {
+          const ridge = Math.sin(x * 0.0085 + 0.6) * 20 + Math.cos(x * 0.018) * 9;
+          if (y < hillTop + ridge + 8) continue;
+          const roadX = W * (0.08 + ty * 0.26) + Math.sin(ty * 5.2) * 14;
+          const isRoad = Math.abs(x - roadX) < (5 + ty * 11);
+          if (isRoad) {
+            scene.hills.push({ x, y, col: '#e6d5b8', txt: pick('road'), ty });
+          } else {
+            const shade = Math.sin(x * 0.022 + y * 0.035);
+            const col = shade > 0.25 ? '#7cb342' : (shade > -0.25 ? '#33691e' : '#1b5e20');
+            scene.hills.push({ x, y, col, txt: pick('hill'), ty });
+          }
+        }
+      }
+
+      // 6. Campo denso de girasoles abajo (0:06 - 0:09)
+      const rows = 4;
+      for (let r = 0; r < rows; r++) {
+        const rt = r / (rows - 1);
+        const by = fieldTop + rt * (H * 0.22);
+        const rad = (15 + rt * 14) * (Math.min(W, H) / 420);
+        const cols = Math.floor(W / (rad * 1.55)) + 2;
+        for (let c = 0; c < cols; c++) {
+          const fx = (c + (r % 2) * 0.5) * (rad * 1.55) + (Math.random() - 0.5) * 6;
+          const fy = by + (Math.random() - 0.5) * 8;
+          const pts = [];
+
+          // Tallo y hojas verdes
+          for (let sy = 8; sy < 38; sy += 10) {
+            pts.push({ dx: (Math.random() - 0.5) * 8, dy: sy, col: '#2e7d32', txt: pick('stem') });
+          }
+          // Pétalos dorados
+          const pCount = 14;
+          for (let p = 0; p < pCount; p++) {
+            const a = (p / pCount) * Math.PI * 2;
+            pts.push({
+              dx: Math.cos(a) * rad,
+              dy: Math.sin(a) * (rad * 0.85),
+              col: p % 2 === 0 ? '#ffd54f' : '#ffb300',
+              txt: pick('petal')
+            });
+          }
+          // Centro oscuro
+          for (let k = 0; k < 5; k++) {
+            const a = (k / 5) * Math.PI * 2;
+            pts.push({
+              dx: Math.cos(a) * (rad * 0.34),
+              dy: Math.sin(a) * (rad * 0.34),
+              col: '#3e2723',
+              txt: pick('center')
+            });
+          }
+          pts.push({ dx: 0, dy: 0, col: '#1a0f0a', txt: '@@' });
+
+          scene.sunflowers.push({
+            x: fx,
+            y: fy,
+            phase: c * 0.7 + r * 1.2,
+            delay: 5.5 + rt * 1.2 + Math.random() * 0.8,
+            pts
+          });
+        }
+      }
+
+      // 7. Silueta del chico (gorra verde, perfil izq, playera blanca, pantalón oscuro)
+      const bx = W * 0.46;
+      const by = H * 0.54;
+      const sc = Math.min(W, H) / 420;
+      const stepB = 7.5 * sc;
+
+      // Gorra verde (copa + visera apuntando a la izquierda)
+      for (let y = -118 * sc; y <= -92 * sc; y += stepB * 0.85) {
+        const halfW = 24 * sc * Math.sqrt(Math.max(0, 1 - Math.pow((y + 92 * sc) / (28 * sc), 2)));
+        for (let x = -halfW; x <= halfW; x += stepB * 0.85) {
+          scene.boy.push({ dx: x, dy: y, col: x < 0 ? '#2e7d32' : '#1b5e20', txt: pick('cap') });
+        }
+      }
+      // Visera de la gorra hacia la izquierda
+      for (let x = -46 * sc; x <= -14 * sc; x += stepB * 0.8) {
+        scene.boy.push({ dx: x, dy: -93 * sc, col: '#388e3c', txt: 'cap()' });
+      }
+
+      // Cabeza y cuello de perfil mirando a la izquierda
+      for (let y = -90 * sc; y <= -48 * sc; y += stepB * 0.9) {
+        const isNeck = y > -64 * sc;
+        const minX = isNeck ? -12 * sc : -23 * sc;
+        const maxX = isNeck ? 14 * sc : 18 * sc;
+        for (let x = minX; x <= maxX; x += stepB * 0.9) {
+          scene.boy.push({ dx: x, dy: y, col: x < -5 * sc ? '#8d5524' : '#5c3317', txt: pick('skin') });
+        }
+      }
+
+      // Playera blanca con pliegues (torzo y brazo doblado)
+      for (let y = -46 * sc; y <= 52 * sc; y += stepB) {
+        const t = (y + 46 * sc) / (98 * sc);
+        const minX = (-34 - Math.sin(t * Math.PI) * 8) * sc;
+        const maxX = (36 + Math.sin(t * Math.PI) * 6) * sc;
+        for (let x = minX; x <= maxX; x += stepB) {
+          const fold = Math.sin(y * 0.18 + x * 0.08);
+          const col = fold > 0.2 ? '#ffffff' : (fold > -0.3 ? '#e0e0e0' : '#bdbdbd');
+          scene.boy.push({ dx: x, dy: y, col, txt: pick('shirt') });
+        }
+      }
+
+      // Pantalón oscuro hasta el borde inferior
+      for (let y = 54 * sc; y <= 210 * sc; y += stepB) {
+        for (let x = -28 * sc; x <= 30 * sc; x += stepB) {
+          const col = x < 0 ? '#263238' : '#161d21';
+          scene.boy.push({ dx: x, dy: y, col, txt: pick('pants') });
+        }
+      }
+
+      // 8. Girasoles gigantes para el barrido de entrada/salida (0:00 y 0:29)
+      for (let i = 0; i < 42; i++) {
+        scene.wipeFlowers.push({
+          u: Math.random(),
+          v: Math.random(),
+          r: (32 + Math.random() * 28) * sc
+        });
+      }
+    }
+
+    function drawBee(x, y, scale, t, phase, facing = 1) {
+      const s = scale * (Math.min(W, H) / 420);
+      const flap = Math.sin(t * 48 + phase) * 7 * s;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing, 1);
+      ctx.font = `bold ${Math.max(8, Math.round(10 * s))}px Consolas, monospace`;
+      ctx.textAlign = 'center';
+
+      // Alas translúcidas vibrando
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.fillText('\\//\\', -2 * s, -12 * s + flap * 0.45);
+      ctx.fillText('fly()', 4 * s, -15 * s - flap * 0.45);
+
+      // Cuerpo peludo amarillo y negro
+      const parts = [
+        { dx: -11, col: '#fdd835', txt: 'bee{' },
+        { dx: -3,  col: '#1c1c1c', txt: '##' },
+        { dx: 5,   col: '#fbc02d', txt: '01' },
+        { dx: 12,  col: '#111111', txt: '}' }
+      ];
+      parts.forEach(p => {
+        ctx.fillStyle = p.col;
+        ctx.fillText(p.txt, p.dx * s, 2 * s);
+      });
+
+      ctx.restore();
+    }
+
+    function drawWipe(progress) {
+      // progress va de -1 (entrando) a +1 (saliendo)
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 179, 0, 0.92)';
+      const offsetX = progress * W * 1.4;
+      const offsetY = -progress * H * 0.7;
+
+      scene.wipeFlowers.forEach(wf => {
+        const fx = wf.u * W + offsetX;
+        const fy = wf.v * H + offsetY;
+        ctx.font = 'bold 12px Consolas, monospace';
+        ctx.textAlign = 'center';
+        for (let a = 0; a < Math.PI * 2; a += 0.45) {
+          ctx.fillStyle = '#ffd54f';
+          ctx.fillText('sunflower()', fx + Math.cos(a) * wf.r, fy + Math.sin(a) * wf.r);
+        }
+        ctx.fillStyle = '#26140c';
+        ctx.fillText('@@', fx, fy);
+      });
+      ctx.restore();
+    }
+
+    function animate(now) {
+      const totalSec = (now - startTime) / 1000;
+      const t = totalSec % LOOP_DURATION;
+
+      const secStr = String(Math.floor(t)).padStart(2, '0');
+      timerEl.textContent = `00:${secStr} / 00:30`;
+
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // 1. Cielo + Sol (aparecen desde el segundo 0.5)
+      const skyAlpha = clamp01((t - 0.3) / 0.9);
+      if (skyAlpha > 0) {
+        ctx.globalAlpha = skyAlpha;
+        ctx.font = '9px Consolas, monospace';
+        for (let i = 0; i < scene.sky.length; i++) {
+          const p = scene.sky[i];
+          ctx.fillStyle = p.col;
+          ctx.fillText(p.txt, p.x, p.y);
+        }
+        for (let i = 0; i < scene.sun.length; i++) {
+          const p = scene.sun[i];
+          ctx.fillStyle = p.col;
+          ctx.fillText(p.txt, p.x, p.y);
+        }
+      }
+
+      // 2. Arcoíris derecha (entra en 0:03)
+      const rbAlpha = clamp01((t - 2.6) / 1.0);
+      if (rbAlpha > 0) {
+        ctx.globalAlpha = rbAlpha;
+        ctx.font = '9px Consolas, monospace';
+        for (let i = 0; i < scene.rainbow.length; i++) {
+          const p = scene.rainbow[i];
+          ctx.fillStyle = p.col;
+          ctx.fillText(p.txt, p.x, p.y);
+        }
+      }
+
+      // 3. Nubes entrando desde los lados (0:01.5 - 0:03.5)
+      ctx.font = '10px Consolas, monospace';
+      scene.clouds.forEach(c => {
+        const e = easeOutCubic((t - c.delay) / 1.8);
+        if (e <= 0) return;
+        ctx.globalAlpha = e;
+        const slideX = c.fromX * (1 - e);
+        for (let i = 0; i < c.pts.length; i++) {
+          const p = c.pts[i];
+          const drift = Math.sin(t * 0.8 + p.phase) * 4;
+          ctx.fillStyle = p.col;
+          ctx.fillText(p.txt, p.x + slideX + drift, p.y);
+        }
+      });
+
+      // 4. Colinas verdes subiendo desde abajo (0:03) + cochecito en el camino
+      const hillE = easeOutCubic((t - 2.8) / 1.6);
+      if (hillE > 0) {
+        ctx.globalAlpha = hillE;
+        ctx.font = '9px Consolas, monospace';
+        const hillShiftY = (1 - hillE) * (H * 0.28);
+        for (let i = 0; i < scene.hills.length; i++) {
+          const p = scene.hills[i];
+          ctx.fillStyle = p.col;
+          ctx.fillText(p.txt, p.x, p.y + hillShiftY);
+        }
+
+        // Coche blanco diminuto avanzando por el camino (0:04 - 0:28)
+        if (t > 4.0) {
+          const carT = clamp01((t - 4.0) / 24.0);
+          const roadY = H * (0.64 + carT * 0.11);
+          const roadX = W * (0.10 + carT * 0.21) + Math.sin(carT * 5.2) * 14;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 9px Consolas, monospace';
+          ctx.fillText('car[]', roadX, roadY + hillShiftY);
+        }
+      }
+
+      // 5. Campo de girasoles brotando abajo (0:06)
+      ctx.font = '9px Consolas, monospace';
+      for (let i = 0; i < scene.sunflowers.length; i++) {
+        const sf = scene.sunflowers[i];
+        const e = easeOutCubic((t - sf.delay) / 1.1);
+        if (e <= 0) continue;
+        ctx.globalAlpha = e;
+        const riseY = (1 - e) * 45;
+        const sway = Math.sin(t * 2.0 + sf.phase) * 4.5 * e;
+        for (let j = 0; j < sf.pts.length; j++) {
+          const pt = sf.pts[j];
+          ctx.fillStyle = pt.col;
+          ctx.fillText(pt.txt, sf.x + pt.dx + sway, sf.y + pt.dy + riseY);
+        }
+      }
+
+      // 6. El chico subiendo desde abajo (0:05.8 - 0:08.5)
+      const boyE = easeOutCubic((t - 5.8) / 2.2);
+      if (boyE > 0) {
+        ctx.globalAlpha = 1;
+        ctx.font = 'bold 9px Consolas, monospace';
+        const boyRiseY = (1 - boyE) * (H * 0.48);
+        const bx = W * 0.46;
+        const by = H * 0.54 + boyRiseY;
+        for (let i = 0; i < scene.boy.length; i++) {
+          const p = scene.boy[i];
+          ctx.fillStyle = p.col;
+          ctx.fillText(p.txt, bx + p.dx, by + p.dy);
+        }
+      }
+
+      // 7. Abejorros volando (incluyendo el grande de la izq y el que pasa frente a su cara en 0:11 y 0:24)
+      ctx.globalAlpha = 1;
+      if (t > 3.2) {
+        // Abejorro grande izquierda
+        const b1 = easeOutCubic((t - 6.5) / 1.5);
+        if (b1 > 0) {
+          drawBee(
+            W * 0.16 + Math.sin(t * 1.3) * 14,
+            H * 0.55 + Math.cos(t * 1.8) * 10 + (1 - b1) * 80,
+            1.75, t, 0.3, -1
+          );
+        }
+        // Abejorro que cruza justo por su cuello/cara como en el video (0:08 - 0:28)
+        const bFace = easeOutCubic((t - 7.5) / 1.5);
+        if (bFace > 0) {
+          const faceX = W * 0.46 + Math.sin((t - 8) * 0.75) * (W * 0.05);
+          const faceY = H * 0.44 + Math.cos((t - 8) * 1.1) * 12;
+          drawBee(faceX, faceY, 1.35, t, 1.5, -1);
+        }
+        // Abejorros superiores y derechos
+        drawBee(W * 0.72 + Math.sin(t * 1.1) * 18, H * 0.37 + Math.cos(t * 1.5) * 10, 1.15, t, 2.4, -1);
+        drawBee(W * 0.68 + Math.cos(t * 0.9) * 15, H * 0.12 + Math.sin(t * 1.3) * 8, 0.85, t, 3.8, -1);
+        drawBee(W * 0.09 + Math.sin(t * 1.2) * 12, H * 0.11 + Math.cos(t * 1.6) * 7, 0.80, t, 4.9, 1);
+        drawBee(W * 0.78 + Math.cos(t * 1.4) * 14, H * 0.57 + Math.sin(t * 1.1) * 9, 0.90, t, 5.7, -1);
+      }
+
+      // 8. Transición de barrido con girasoles al inicio (0:00-0:01) y al final (0:29-0:30)
+      if (t < 1.1) {
+        drawWipe(t / 1.1);
+      } else if (t > 28.9) {
+        drawWipe((t - 30.0) / 1.1);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    resize();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
