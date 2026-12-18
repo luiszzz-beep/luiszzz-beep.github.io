@@ -3,23 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Proyecto 02 // See You Again (Flower Boy)</title>
+  <title>Proyecto 02 // See You Again</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    html, body {
       background: #050505;
       color: #fff;
-      font-family: 'Consolas', 'Courier New', monospace;
+      font-family: Consolas, 'Courier New', monospace;
       overflow: hidden;
-      height: 100vh;
-      width: 100vw;
+      height: 100%;
+      width: 100%;
       user-select: none;
-      -webkit-tap-highlight-color: transparent;
     }
     canvas {
       display: block;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
     }
     .back-btn {
       position: fixed;
@@ -29,69 +28,68 @@
       color: #fff;
       text-decoration: none;
       font-size: 13px;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      background: rgba(5, 5, 5, 0.55);
-      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(5,5,5,0.65);
       padding: 7px 13px;
       border-radius: 4px;
     }
-    .hud-top {
+    .hud {
       position: fixed;
       top: 20px;
       right: 16px;
       z-index: 30;
       font-size: 11px;
-      color: rgba(255, 248, 225, 0.85);
-      background: rgba(5, 5, 5, 0.5);
+      color: rgba(255,248,225,0.85);
+      background: rgba(5,5,5,0.55);
       padding: 5px 9px;
       border-radius: 4px;
       pointer-events: none;
     }
-    .dedication {
+    .note {
       position: fixed;
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
-      background: rgba(5, 5, 5, 0.82);
-      border: 1px solid rgba(255, 213, 79, 0.5);
+      background: rgba(5,5,5,0.85);
+      border: 1px solid rgba(255,213,79,0.5);
       color: #fff8e1;
       padding: 9px 18px;
       border-radius: 4px;
       font-size: 13px;
       white-space: nowrap;
       opacity: 0;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.35s;
       pointer-events: none;
     }
-    .dedication.visible { opacity: 1; }
+    .note.show { opacity: 1; }
   </style>
 </head>
 <body>
-
   <a href="../" class="back-btn">← volver</a>
-  <div class="hud-top" id="hud">00:00 / 00:30 // TOCA AUDIO</div>
-  <div class="dedication" id="dedication">&gt; para karina // see you again</div>
-  <audio id="bgAudio" src="musica.mp3" loop preload="auto"></audio>
-  <canvas id="canvas"></canvas>
+  <div class="hud" id="hud">00:00 / 00:30</div>
+  <div class="note" id="note">&gt; para karina // see you again</div>
+  <audio id="bgm" src="musica.mp3" loop preload="auto"></audio>
+  <canvas id="c"></canvas>
 
   <script>
-    const canvas = document.getElementById('canvas');
+    const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
-    const hudEl = document.getElementById('hud');
-    const dedicationEl = document.getElementById('dedication');
-    const bgAudio = document.getElementById('bgAudio');
+    const hud = document.getElementById('hud');
+    const note = document.getElementById('note');
+    const bgm = document.getElementById('bgm');
 
-    let W, H;
-    let startTime = performance.now();
-    let audioActive = false;
-    let audioCtx = null;
-    let synthTimer = null;
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let sc = Math.min(W, H) / 420;
+    let start = performance.now();
+    let playing = false;
+    let actx = null;
+    let timer = null;
 
     const LOOP = 30.0;
     const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-
-    const TOKENS = {
+    const T = {
       sky: ['~;', 'sky[]', '01', '::', 'glow()'],
       sun: ['sun()', '@@', '**'],
       arc: ['arc()', '==', '//'],
@@ -107,88 +105,26 @@
       pants: ['denim;', '##', '||']
     };
 
-    function tok(type) {
-      const a = TOKENS[type];
-      return a[Math.floor(Math.random() * a.length)];
-    }
+    const pick = k => T[k][Math.floor(Math.random() * T[k].length)];
+    const clamp = v => v < 0 ? 0 : (v > 1 ? 1 : v);
+    const ease = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
 
-    function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
-    function easeOut(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
-    function easeInOut(t) { t = clamp01(t); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    let S = { sky: [], sun: [], arc: [], clouds: [], hills: [], flowers: [], boy: [], wipe: [] };
 
-    // Audio: intenta reproducir musica.mp3; si no existe, toca los acordes estilo Rhodes de See You Again
-    function startFallbackSynth() {
-      if (synthTimer) return;
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContext();
-      // Progresión cálida inspirada en See You Again (Bbmaj7 -> Am7 -> Gm7 -> Fmaj7)
-      const chords = [
-        [233.08, 293.66, 349.23, 440.00],
-        [220.00, 261.63, 329.63, 392.00],
-        [196.00, 233.08, 293.66, 349.23],
-        [174.61, 220.00, 261.63, 329.63]
-      ];
-      let step = 0;
-      const playChord = () => {
-        if (!audioActive || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const notes = chords[step % chords.length];
-        notes.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = i === 0 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(freq, now);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.exponentialRampToValueAtTime(0.032, now + 0.18);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.3);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 2.4);
-        });
-        step++;
-      };
-      playChord();
-      synthTimer = setInterval(playChord, 2400);
-    }
+    function build() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      sc = Math.min(W, H) / 420;
+      S = { sky: [], sun: [], arc: [], clouds: [], hills: [], flowers: [], boy: [], wipe: [] };
 
-    function toggleAudioAndNote(e) {
-      if (e.target.classList.contains('back-btn')) return;
-      audioActive = !audioActive;
-      dedicationEl.classList.toggle('visible', audioActive);
-      if (audioActive) {
-        bgAudio.play().catch(() => {
-          startFallbackSynth();
-        });
-      } else {
-        bgAudio.pause();
-        if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
-      }
-    }
-    window.addEventListener('pointerdown', toggleAudioAndNote);
-
-    let data = {};
-
-    function buildScene() {
-      const sc = Math.min(W, H) / 420;
-      const horizonY = H * 0.67;
+      const horizon = H * 0.67;
       const hillTop = H * 0.61;
       const fieldTop = H * 0.77;
+      const sx = Math.max(9, Math.floor(W / 52));
+      const sy = Math.max(9, Math.floor(H / 80));
 
-      const sky = [];
-      const sun = [];
-      const rainbow = [];
-      const clouds = [];
-      const hills = [];
-      const sunflowers = [];
-      const boy = [];
-      const wipe = [];
-
-      // 1. Cielo degradado ámbar -> naranja -> rojo carmesí con densidad alta de tokens
-      const stepX = Math.max(9, Math.floor(W / 54));
-      const stepY = Math.max(9, Math.floor(H / 82));
-      for (let y = 0; y < horizonY; y += stepY) {
-        const ty = y / horizonY;
+      for (let y = 0; y < horizon; y += sy) {
+        const ty = y / horizon;
         let r, g, b;
         if (ty < 0.48) {
           const u = ty / 0.48;
@@ -202,88 +138,73 @@
           b = Math.round(10 + u * 18);
         }
         const col = `rgb(${r},${g},${b})`;
-        for (let x = 0; x < W; x += stepX * 1.45) {
-          sky.push({ x: x + (Math.random() - 0.5) * 4, y, col, txt: tok('sky') });
+        for (let x = 0; x < W; x += sx * 1.45) {
+          S.sky.push({ x: x + (Math.random() - 0.5) * 4, y, col, txt: pick('sky') });
         }
       }
 
-      // 2. Sol blanco brillante arriba a la izquierda (0:01)
-      const sunX = W * 0.215;
-      const sunY = H * 0.275;
-      const sunR = Math.min(W, H) * 0.046;
+      const sunX = W * 0.215, sunY = H * 0.275, sunR = Math.min(W, H) * 0.046;
       for (let r = 0; r <= sunR; r += 4.5) {
         const n = Math.max(1, Math.round((2 * Math.PI * r) / 6));
         for (let i = 0; i < n; i++) {
           const a = (i / n) * Math.PI * 2;
-          sun.push({
+          S.sun.push({
             x: sunX + Math.cos(a) * r,
             y: sunY + Math.sin(a) * r,
             col: r < sunR * 0.65 ? '#ffffff' : '#ffe082',
-            txt: tok('sun')
+            txt: pick('sun')
           });
         }
       }
 
-      // 3. Arcoíris curvo a la derecha (0:03)
-      const rbCx = W * 1.08;
-      const rbCy = H * 0.60;
-      const rbR = Math.min(W, H) * 0.44;
+      const rbCx = W * 1.08, rbCy = H * 0.60, rbR = Math.min(W, H) * 0.44;
       for (let a = Math.PI * 1.04; a < Math.PI * 1.48; a += 0.018) {
         [
-          { dr: 0, col: 'rgba(255, 242, 165, 0.80)' },
-          { dr: 5, col: 'rgba(255, 190, 120, 0.65)' },
-          { dr: 10, col: 'rgba(215, 238, 255, 0.52)' }
-        ].forEach(band => {
-          rainbow.push({
-            x: rbCx + Math.cos(a) * (rbR + band.dr),
-            y: rbCy + Math.sin(a) * (rbR + band.dr),
-            col: band.col,
-            txt: tok('arc')
-          });
+          { dr: 0, col: 'rgba(255,242,165,0.8)' },
+          { dr: 5, col: 'rgba(255,190,120,0.65)' },
+          { dr: 10, col: 'rgba(215,238,255,0.52)' }
+        ].forEach(b => {
+          S.arc.push({ x: rbCx + Math.cos(a) * (rbR + b.dr), y: rbCy + Math.sin(a) * (rbR + b.dr), col: b.col, txt: pick('arc') });
         });
       }
 
-      // 4. Las 3 nubes del video con volumen esponjoso y luz cálida abajo
-      const cloudDefs = [
-        { cx: W * 0.14, cy: H * 0.35, rx: W * 0.18, ry: H * 0.068, fromX: -W * 0.38, delay: 1.3 },
-        { cx: W * 0.29, cy: H * 0.15, rx: W * 0.12, ry: H * 0.028, fromX: -W * 0.28, delay: 1.5 },
-        { cx: W * 0.81, cy: H * 0.42, rx: W * 0.23, ry: H * 0.060, fromX:  W * 0.40, delay: 1.7 }
-      ];
-      cloudDefs.forEach((c, idx) => {
+      [
+        { cx: W * 0.14, cy: H * 0.35, rx: W * 0.18, ry: H * 0.068, fromX: -W * 0.38, d: 1.3 },
+        { cx: W * 0.29, cy: H * 0.15, rx: W * 0.12, ry: H * 0.028, fromX: -W * 0.28, d: 1.5 },
+        { cx: W * 0.81, cy: H * 0.42, rx: W * 0.23, ry: H * 0.060, fromX:  W * 0.40, d: 1.7 }
+      ].forEach((c, idx) => {
         const pts = [];
-        for (let i = 0; i < 165; i++) {
-          const u = (Math.random() - 0.5) * 2;
-          const v = (Math.random() - 0.5) * 2;
+        for (let i = 0; i < 150; i++) {
+          const u = (Math.random() - 0.5) * 2, v = (Math.random() - 0.5) * 2;
           if (u * u + v * v <= 1) {
-            const puff = Math.cos(u * 5.0) * 9 * (v < 0 ? 1 : 0.2);
-            const px = c.cx + u * c.rx;
-            const py = c.cy + v * c.ry - puff;
-            const col = v > 0.28 ? '#f48fb1' : (v > -0.05 ? '#ffe0b2' : '#fffef9');
-            pts.push({ x: px, y: py, col, txt: tok('cloud'), phase: u * 3 + idx });
+            const puff = Math.cos(u * 5) * 9 * (v < 0 ? 1 : 0.2);
+            pts.push({
+              x: c.cx + u * c.rx,
+              y: c.cy + v * c.ry - puff,
+              col: v > 0.28 ? '#f48fb1' : (v > -0.05 ? '#ffe0b2' : '#fffef9'),
+              txt: pick('cloud'),
+              ph: u * 3 + idx
+            });
           }
         }
-        clouds.push({ fromX: c.fromX, delay: c.delay, pts });
+        S.clouds.push({ fromX: c.fromX, d: c.d, pts });
       });
 
-      // 5. Colinas verdes onduladas + camino serpenteante izquierdo (0:03)
-      for (let y = hillTop; y < fieldTop; y += stepY * 0.78) {
+      for (let y = hillTop; y < fieldTop; y += sy * 0.78) {
         const ty = (y - hillTop) / (fieldTop - hillTop);
-        for (let x = 0; x < W; x += stepX * 0.95) {
+        for (let x = 0; x < W; x += sx * 0.95) {
           const ridge = Math.sin(x * 0.0085 + 0.6) * 20 + Math.cos(x * 0.018) * 9;
           if (y < hillTop + ridge + 8) continue;
           const roadX = W * (0.08 + ty * 0.26) + Math.sin(ty * 5.2) * 14;
-          const isRoad = Math.abs(x - roadX) < (5 + ty * 11);
-          if (isRoad) {
-            hills.push({ x, y, col: '#ead8bb', txt: tok('road') });
+          if (Math.abs(x - roadX) < 5 + ty * 11) {
+            S.hills.push({ x, y, col: '#ead8bb', txt: pick('road') });
           } else {
-            const wave = Math.sin(x * 0.022 + y * 0.035);
-            const col = wave > 0.25 ? '#7cb342' : (wave > -0.25 ? '#33691e' : '#1b5e20');
-            hills.push({ x, y, col, txt: tok('hill') });
+            const wv = Math.sin(x * 0.022 + y * 0.035);
+            S.hills.push({ x, y, col: wv > 0.25 ? '#7cb342' : (wv > -0.25 ? '#33691e' : '#1b5e20'), txt: pick('hill') });
           }
         }
       }
 
-      // 6. Campo denso de girasoles con semillas Fibonacci y pétalos dobles (0:06 - 0:09)
       const rows = 4;
       for (let r = 0; r < rows; r++) {
         const rt = r / (rows - 1);
@@ -294,266 +215,220 @@
           const fx = (c + (r % 2) * 0.5) * (rad * 1.48) + (Math.random() - 0.5) * 6;
           const fy = by + (Math.random() - 0.5) * 7;
           const pts = [];
-
-          // Tallos y hojas
-          for (let sy = 8; sy < 36; sy += 9) {
-            pts.push({ dx: (Math.random() - 0.5) * 8, dy: sy, col: '#2e7d32', txt: tok('stem') });
+          for (let s = 8; s < 36; s += 9) pts.push({ dx: (Math.random() - 0.5) * 8, dy: s, col: '#2e7d32', txt: pick('stem') });
+          for (let p = 0; p < 18; p++) {
+            const a = (p / 18) * Math.PI * 2;
+            pts.push({ dx: Math.cos(a) * rad, dy: Math.sin(a) * rad * 0.86, col: p % 2 === 0 ? '#ffd54f' : '#ffb300', txt: pick('petal') });
           }
-          // 18 pétalos dorados en dos tonos
-          const pCount = 18;
-          for (let p = 0; p < pCount; p++) {
-            const a = (p / pCount) * Math.PI * 2;
-            pts.push({
-              dx: Math.cos(a) * rad,
-              dy: Math.sin(a) * (rad * 0.86),
-              col: p % 2 === 0 ? '#ffd54f' : '#ffb300',
-              txt: tok('petal')
-            });
-          }
-          // Centro oscuro con patrón Fibonacci
           for (let k = 0; k < 9; k++) {
-            const f = k / 9;
-            const sr = Math.sqrt(f) * (rad * 0.38);
-            const sa = k * GOLDEN;
-            pts.push({
-              dx: Math.cos(sa) * sr,
-              dy: Math.sin(sa) * sr,
-              col: k % 3 === 0 ? '#4e342e' : '#1b0f0a',
-              txt: tok('seed')
-            });
+            const sr = Math.sqrt(k / 9) * rad * 0.38, sa = k * GOLDEN;
+            pts.push({ dx: Math.cos(sa) * sr, dy: Math.sin(sa) * sr, col: k % 3 === 0 ? '#4e342e' : '#1b0f0a', txt: pick('seed') });
           }
-
-          sunflowers.push({
-            x: fx,
-            y: fy,
-            phase: c * 0.7 + r * 1.2,
-            delay: 5.4 + rt * 1.3 + Math.random() * 0.7,
-            pts
-          });
+          S.flowers.push({ x: fx, y: fy, ph: c * 0.7 + r * 1.2, d: 5.4 + rt * 1.3 + Math.random() * 0.7, pts });
         }
       }
 
-      // 7. Silueta detallada de Tyler de espaldas/perfil mirando a la izquierda (0:06 - 0:09)
-      const stepB = 6.2 * sc;
-      // Gorra verde (copa)
-      for (let y = -122 * sc; y <= -93 * sc; y += stepB * 0.85) {
-        const halfW = 25 * sc * Math.sqrt(Math.max(0, 1 - Math.pow((y + 93 * sc) / (30 * sc), 2)));
-        for (let x = -halfW; x <= halfW; x += stepB * 0.85) {
-          boy.push({ dx: x, dy: y, col: x < -4 * sc ? '#2e7d32' : '#1b5e20', txt: tok('cap') });
+      const sb = 6.2 * sc;
+      for (let y = -122 * sc; y <= -93 * sc; y += sb * 0.85) {
+        const hw = 25 * sc * Math.sqrt(Math.max(0, 1 - Math.pow((y + 93 * sc) / (30 * sc), 2)));
+        for (let x = -hw; x <= hw; x += sb * 0.85) S.boy.push({ dx: x, dy: y, col: x < -4 * sc ? '#2e7d32' : '#1b5e20', txt: pick('cap') });
+      }
+      for (let y = -96 * sc; y <= -91 * sc; y += sb * 0.7) {
+        for (let x = -48 * sc; x <= -15 * sc; x += sb * 0.8) S.boy.push({ dx: x, dy: y, col: '#388e3c', txt: 'cap()' });
+      }
+      for (let y = -90 * sc; y <= -48 * sc; y += sb * 0.85) {
+        const neck = y > -64 * sc;
+        let minX = neck ? -11 * sc : -23 * sc;
+        if (!neck && y > -80 * sc && y < -72 * sc) minX = -27 * sc;
+        const maxX = neck ? 15 * sc : 19 * sc;
+        for (let x = minX; x <= maxX; x += sb * 0.85) {
+          S.boy.push({ dx: x, dy: y, col: x < -6 * sc ? '#8d5524' : '#5c3317', txt: pick('skin') });
         }
       }
-      // Visera de la gorra apuntando hacia la izquierda
-      for (let y = -96 * sc; y <= -91 * sc; y += stepB * 0.7) {
-        for (let x = -48 * sc; x <= -15 * sc; x += stepB * 0.8) {
-          boy.push({ dx: x, dy: y, col: '#388e3c', txt: 'cap()' });
-        }
-      }
-      // Rostro de perfil (frente, nariz, barbilla) y cuello mirando a la izquierda
-      for (let y = -90 * sc; y <= -48 * sc; y += stepB * 0.85) {
-        const isNeck = y > -64 * sc;
-        let minX = isNeck ? -11 * sc : -23 * sc;
-        if (!isNeck && y > -80 * sc && y < -72 * sc) minX = -27 * sc; // nariz de perfil
-        const maxX = isNeck ? 15 * sc : 19 * sc;
-        for (let x = minX; x <= maxX; x += stepB * 0.85) {
-          const isEar = !isNeck && Math.hypot(x - 3 * sc, y + 75 * sc) < 5 * sc;
-          const col = isEar ? '#4e2a14' : (x < -6 * sc ? '#8d5524' : '#5c3317');
-          boy.push({ dx: x, dy: y, col, txt: tok('skin') });
-        }
-      }
-      // Playera blanca con sombra y pliegues realistas (torzo + brazo izquierdo cruzado)
-      for (let y = -46 * sc; y <= 52 * sc; y += stepB * 0.92) {
+      for (let y = -46 * sc; y <= 52 * sc; y += sb * 0.92) {
         const t = (y + 46 * sc) / (98 * sc);
         const minX = (-35 - Math.sin(t * Math.PI) * 9) * sc;
         const maxX = (38 + Math.sin(t * Math.PI) * 7) * sc;
-        for (let x = minX; x <= maxX; x += stepB * 0.92) {
-          // Brazo oscuro asomando abajo de la manga izquierda
+        for (let x = minX; x <= maxX; x += sb * 0.92) {
           if (x < -24 * sc && y > -8 * sc && y < 32 * sc) {
-            boy.push({ dx: x, dy: y, col: '#5c3317', txt: tok('skin') });
+            S.boy.push({ dx: x, dy: y, col: '#5c3317', txt: pick('skin') });
           } else {
-            const wrinkle = Math.sin(y * 0.22 + x * 0.09) + Math.cos(y * 0.14 - x * 0.12);
-            const col = wrinkle > 0.35 ? '#ffffff' : (wrinkle > -0.35 ? '#e0e0e0' : '#bdbdbd');
-            boy.push({ dx: x, dy: y, col, txt: tok('shirt') });
+            const wr = Math.sin(y * 0.22 + x * 0.09) + Math.cos(y * 0.14 - x * 0.12);
+            S.boy.push({ dx: x, dy: y, col: wr > 0.35 ? '#ffffff' : (wr > -0.35 ? '#e0e0e0' : '#bdbdbd'), txt: pick('shirt') });
           }
         }
       }
-      // Pantalón oscuro hasta el borde inferior
-      for (let y = 54 * sc; y <= 215 * sc; y += stepB * 0.95) {
-        for (let x = -29 * sc; x <= 31 * sc; x += stepB * 0.95) {
-          const seam = Math.abs(x - 2 * sc) < 3 * sc;
-          const col = seam ? '#111619' : (x < 0 ? '#263238' : '#182024');
-          boy.push({ dx: x, dy: y, col, txt: tok('pants') });
+      for (let y = 54 * sc; y <= 215 * sc; y += sb * 0.95) {
+        for (let x = -29 * sc; x <= 31 * sc; x += sb * 0.95) {
+          S.boy.push({ dx: x, dy: y, col: x < 0 ? '#263238' : '#182024', txt: pick('pants') });
         }
       }
 
-      // 8. Girasoles gigantes en diagonal para el barrido de entrada (0:00) y salida (0:29)
-      for (let i = 0; i < 55; i++) {
-        wipe.push({
-          u: Math.random(),
-          v: Math.random(),
-          r: (34 + Math.random() * 30) * sc
-        });
-      }
-
-      data = { sc, sky, sun, rainbow, clouds, hills, sunflowers, boy, wipe };
+      for (let i = 0; i < 50; i++) S.wipe.push({ u: Math.random(), v: Math.random(), r: (34 + Math.random() * 28) * sc });
     }
 
-    function resize() {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
-      buildScene();
-    }
-    window.addEventListener('resize', resize);
-
-    function drawBee(x, y, scale, t, phase, facing = -1) {
-      const s = scale * data.sc;
-      const flap = Math.sin(t * 54 + phase) * 8 * s;
-
+    function bee(x, y, scale, t, ph, dir) {
+      const s = scale * sc;
+      const flap = Math.sin(t * 54 + ph) * 8 * s;
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(facing, 1);
+      ctx.scale(dir, 1);
       ctx.font = `bold ${Math.max(8, Math.round(10 * s))}px Consolas, monospace`;
       ctx.textAlign = 'center';
-
-      // Alas translúcidas vibrando rápido
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.80)';
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
       ctx.fillText('\\//\\', -2 * s, -12 * s + flap * 0.45);
       ctx.fillText('fly()', 5 * s, -15 * s - flap * 0.45);
-
-      // Cuerpo peludo amarillo y negro
-      const stripes = [
-        { dx: -12, col: '#fdd835', txt: 'bee{' },
-        { dx: -4,  col: '#1a1a1a', txt: '##' },
-        { dx: 4,   col: '#fbc02d', txt: '01' },
-        { dx: 12,  col: '#111111', txt: '}' }
-      ];
-      stripes.forEach(st => {
-        ctx.fillStyle = st.col;
-        ctx.fillText(st.txt, st.dx * s, 2 * s);
-      });
-
+      [
+        { dx: -12, c: '#fdd835', t: 'bee{' },
+        { dx: -4, c: '#1a1a1a', t: '##' },
+        { dx: 4, c: '#fbc02d', t: '01' },
+        { dx: 12, c: '#111111', t: '}' }
+      ].forEach(p => { ctx.fillStyle = p.c; ctx.fillText(p.t, p.dx * s, 2 * s); });
       ctx.restore();
     }
 
-    function drawWipe(progress) {
-      const offsetX = progress * W * 1.45;
-      const offsetY = -progress * H * 0.75;
-      ctx.font = 'bold 12px Consolas, monospace';
-      ctx.textAlign = 'center';
-
-      for (let i = 0; i < data.wipe.length; i++) {
-        const wf = data.wipe[i];
-        const fx = wf.u * W + offsetX;
-        const fy = wf.v * H + offsetY;
-        for (let a = 0; a < Math.PI * 2; a += 0.42) {
-          ctx.fillStyle = '#ffd54f';
-          ctx.fillText('sunflower()', fx + Math.cos(a) * wf.r, fy + Math.sin(a) * wf.r);
-        }
-        ctx.fillStyle = '#26140c';
-        ctx.fillText('@@', fx, fy);
-      }
+    function synth() {
+      if (timer) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC();
+      const chords = [
+        [233.08, 293.66, 349.23, 440.00],
+        [220.00, 261.63, 329.63, 392.00],
+        [196.00, 233.08, 293.66, 349.23],
+        [174.61, 220.00, 261.63, 329.63]
+      ];
+      let step = 0;
+      const play = () => {
+        if (!playing || !actx) return;
+        const now = actx.currentTime;
+        chords[step % 4].forEach((f, i) => {
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = i === 0 ? 'sine' : 'triangle';
+          o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.03, now + 0.18);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 2.3);
+          o.connect(g); g.connect(actx.destination);
+          o.start(now); o.stop(now + 2.4);
+        });
+        step++;
+      };
+      play();
+      timer = setInterval(play, 2400);
     }
 
-    function animate(now) {
-      const totalSec = (now - startTime) / 1000;
-      const t = totalSec % LOOP;
+    window.addEventListener('pointerdown', e => {
+      if (e.target.classList.contains('back-btn')) return;
+      playing = !playing;
+      note.classList.toggle('show', playing);
+      if (playing) bgm.play().catch(synth);
+      else { bgm.pause(); if (timer) { clearInterval(timer); timer = null; } }
+    });
 
-      const secStr = String(Math.floor(t)).padStart(2, '0');
-      hudEl.textContent = `00:${secStr} / 00:30 // ${audioActive ? 'AUDIO ON' : 'TOCA AUDIO'}`;
+    window.addEventListener('resize', build);
+
+    function frame(now) {
+      const t = ((now - start) / 1000) % LOOP;
+      hud.textContent = `00:${String(Math.floor(t)).padStart(2, '0')} / 00:30`;
 
       ctx.fillStyle = '#050505';
       ctx.fillRect(0, 0, W, H);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // 1. Cielo + Sol (0:00.3 en adelante)
-      const skyA = clamp01((t - 0.3) / 0.8);
+      const skyA = clamp((t - 0.3) / 0.8);
       if (skyA > 0) {
         ctx.globalAlpha = skyA;
         ctx.font = '9px Consolas, monospace';
-        for (let i = 0; i < data.sky.length; i++) {
-          const p = data.sky[i];
-          ctx.fillStyle = p.col;
-          ctx.fillText(p.txt, p.x, p.y);
-        }
-        for (let i = 0; i < data.sun.length; i++) {
-          const p = data.sun[i];
-          ctx.fillStyle = p.col;
-          ctx.fillText(p.txt, p.x, p.y);
-        }
+        for (const p of S.sky) { ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, p.y); }
+        for (const p of S.sun) { ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, p.y); }
       }
 
-      // 2. Arcoíris derecha (entra en 0:02.6)
-      const rbA = clamp01((t - 2.6) / 1.0);
-      if (rbA > 0) {
-        ctx.globalAlpha = rbA;
+      const arcA = clamp((t - 2.6) / 1.0);
+      if (arcA > 0) {
+        ctx.globalAlpha = arcA;
         ctx.font = '9px Consolas, monospace';
-        for (let i = 0; i < data.rainbow.length; i++) {
-          const p = data.rainbow[i];
+        for (const p of S.arc) { ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, p.y); }
+      }
+
+      ctx.font = '10px Consolas, monospace';
+      for (const c of S.clouds) {
+        const e = ease((t - c.d) / 1.7);
+        if (e <= 0) continue;
+        ctx.globalAlpha = e;
+        const sx = c.fromX * (1 - e);
+        for (const p of c.pts) {
           ctx.fillStyle = p.col;
-          ctx.fillText(p.txt, p.x, p.y);
+          ctx.fillText(p.txt, p.x + sx + Math.sin(t * 0.8 + p.ph) * 4, p.y);
         }
       }
 
-      // 3. Nubes entrando desde los lados (0:01.3 - 0:03.2)
-      ctx.font = '10px Consolas, monospace';
-      data.clouds.forEach(c => {
-        const e = easeOut((t - c.delay) / 1.7);
-        if (e <= 0) return;
-        ctx.globalAlpha = e;
-        const slideX = c.fromX * (1 - e);
-        for (let i = 0; i < c.pts.length; i++) {
-          const p = c.pts[i];
-          const drift = Math.sin(t * 0.8 + p.phase) * 4;
-          ctx.fillStyle = p.col;
-          ctx.fillText(p.txt, p.x + slideX + drift, p.y);
-        }
-      });
-
-      // 4. Colinas verdes + cochecito blanco avanzando por el camino (0:03 - 0:28)
-      const hillE = easeOut((t - 2.8) / 1.6);
+      const hillE = ease((t - 2.8) / 1.6);
       if (hillE > 0) {
         ctx.globalAlpha = hillE;
         ctx.font = '9px Consolas, monospace';
-        const shiftY = (1 - hillE) * (H * 0.28);
-        for (let i = 0; i < data.hills.length; i++) {
-          const p = data.hills[i];
-          ctx.fillStyle = p.col;
-          ctx.fillText(p.txt, p.x, p.y + shiftY);
-        }
-
+        const sy = (1 - hillE) * (H * 0.28);
+        for (const p of S.hills) { ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, p.y + sy); }
         if (t > 4.0) {
-          const carT = clamp01((t - 4.0) / 24.0);
-          const roadY = H * (0.63 + carT * 0.12);
-          const roadX = W * (0.09 + carT * 0.23) + Math.sin(carT * 5.2) * 14;
+          const ct = clamp((t - 4.0) / 24.0);
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 9px Consolas, monospace';
-          ctx.fillText('car[]', roadX, roadY + shiftY);
+          ctx.fillText('car[]', W * (0.09 + ct * 0.23) + Math.sin(ct * 5.2) * 14, H * (0.63 + ct * 0.12) + sy);
         }
       }
 
-      // 5. Campo de girasoles brotando abajo (0:05.5)
       ctx.font = '9px Consolas, monospace';
-      for (let i = 0; i < data.sunflowers.length; i++) {
-        const sf = data.sunflowers[i];
-        const e = easeOut((t - sf.delay) / 1.1);
+      for (const sf of S.flowers) {
+        const e = ease((t - sf.d) / 1.1);
         if (e <= 0) continue;
         ctx.globalAlpha = e;
-        const riseY = (1 - e) * 45;
-        const sway = Math.sin(t * 2.0 + sf.phase) * 4.5 * e;
-        for (let j = 0; j < sf.pts.length; j++) {
-          const pt = sf.pts[j];
-          ctx.fillStyle = pt.col;
-          ctx.fillText(pt.txt, sf.x + pt.dx + sway, sf.y + pt.dy + riseY);
-        }
+        const ry = (1 - e) * 45;
+        const sw = Math.sin(t * 2.0 + sf.ph) * 4.5 * e;
+        for (const pt of sf.pts) { ctx.fillStyle = pt.col; ctx.fillText(pt.txt, sf.x + pt.dx + sw, sf.y + pt.dy + ry); }
       }
 
-      // 6. Silueta de Tyler subiendo desde abajo (0:05.8 - 0:08.5)
-      const boyE = easeOut((t - 5.8) / 2.2);
+      const boyE = ease((t - 5.8) / 2.2);
       if (boyE > 0) {
         ctx.globalAlpha = 1;
         ctx.font = 'bold 9px Consolas, monospace';
-        const boyRiseY = (1 - boyE) * (H * 0.48);
+        const by = H * 0.54 + (1 - boyE) * (H * 0.48);
         const bx = W * 0.46;
-        const by = H * 0.54 + boyRiseY;
-        for (let i = 0; i < data.boy.length; i++) {
-          const p = data.
+        for (const p of S.boy) { ctx.fillStyle = p.col; ctx.fillText(p.txt, bx + p.dx, by + p.dy); }
+      }
+
+      ctx.globalAlpha = 1;
+      if (t > 3.2) {
+        const bl = ease((t - 6.8) / 1.4);
+        if (bl > 0) bee(W * 0.16 + Math.sin(t * 1.2) * 14, H * 0.55 + Math.cos(t * 1.7) * 10 + (1 - bl) * 85, 1.85, t, 0.3, -1);
+        const bf = ease((t - 7.8) / 1.4);
+        if (bf > 0) bee(W * 0.46 + Math.sin((t - 8.5) * 0.72) * (W * 0.055), H * 0.425 + Math.cos((t - 8.5) * 1.1) * 11, 1.42, t, 1.5, -1);
+        bee(W * 0.72 + Math.sin(t * 1.1) * 16, H * 0.37 + Math.cos(t * 1.5) * 9, 1.20, t, 2.4, -1);
+        bee(W * 0.68 + Math.cos(t * 0.9) * 14, H * 0.12 + Math.sin(t * 1.3) * 8, 0.85, t, 3.8, -1);
+        bee(W * 0.09 + Math.sin(t * 1.2) * 12, H * 0.11 + Math.cos(t * 1.6) * 7, 0.82, t, 4.9, 1);
+        bee(W * 0.77 + Math.cos(t * 1.4) * 14, H * 0.57 + Math.sin(t * 1.1) * 9, 0.95, t, 5.7, -1);
+      }
+
+      if (t < 1.1 || t > 28.9) {
+        const prog = t < 1.1 ? (t / 1.1) : ((t - 30.0) / 1.1);
+        const ox = prog * W * 1.45, oy = -prog * H * 0.75;
+        ctx.font = 'bold 12px Consolas, monospace';
+        for (const wf of S.wipe) {
+          const fx = wf.u * W + ox, fy = wf.v * H + oy;
+          for (let a = 0; a < Math.PI * 2; a += 0.45) {
+            ctx.fillStyle = '#ffd54f';
+            ctx.fillText('sunflower()', fx + Math.cos(a) * wf.r, fy + Math.sin(a) * wf.r);
+          }
+          ctx.fillStyle = '#26140c';
+          ctx.fillText('@@', fx, fy);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    build();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
+q
