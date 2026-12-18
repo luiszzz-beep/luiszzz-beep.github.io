@@ -4,64 +4,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Flower Boy</title>
-<style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}#volver{position:fixed;top:12px;left:12px;color:#fff;text-decoration:none;font-size:13px;background:rgba(0,0,0,.7);padding:8px 14px;border-radius:20px;z-index:10}#btn{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#FFD700;color:#000;border:none;padding:14px 28px;border-radius:30px;font-weight:bold;cursor:pointer;z-index:10}</style>
+<style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}#volver{position:fixed;top:12px;left:12px;color:#fff;text-decoration:none;font-size:13px;background:rgba(0,0,0,.7);padding:8px 14px;border-radius:20px;z-index:10}#btn{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#FFD700;color:#000;border:none;padding:14px 28px;border-radius:30px;font-weight:bold;cursor:pointer;z-index:10}#carga{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-family:Arial;font-size:14px}</style>
 </head>
 <body>
 <a id="volver" href="../">← volver</a>
+<div id="carga">Cargando portada real...</div>
 <canvas id="c"></canvas>
-<button id="btn" onclick="empezar()">▶ Ver Flower Boy</button>
+<button id="btn" onclick="empezar()" style="display:none">▶ Ver Flower Boy</button>
 <script>
 const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
 canvas.width=innerWidth; canvas.height=innerHeight;
 const W=canvas.width, H=canvas.height;
-const off=document.createElement('canvas'); off.width=400; off.height=400;
-const o=off.getContext('2d');
-function escena(){
-  let g=o.createLinearGradient(0,0,0,400);
-  g.addColorStop(0,'#ffab00'); g.addColorStop(0.4,'#ff7a00'); g.addColorStop(0.7,'#ff4d00'); g.addColorStop(1,'#e62e1b');
-  o.fillStyle=g; o.fillRect(0,0,400,400);
-  o.fillStyle='#fffbe8'; o.beginPath(); o.arc(80,160,14,0,7); o.fill();
-  function nube(x,y,s){ o.fillStyle='#fff3c9'; for(let i=0;i<8;i++){ o.beginPath(); o.arc(x+i*14*s, y+Math.sin(i)*5, 12*s, 0, 7); o.fill(); } }
-  nube(20,90,1); nube(250,130,1.2); nube(280,50,0.8); nube(60,220,0.8);
-  o.fillStyle='#2e5a1e'; o.beginPath(); o.moveTo(0,280); o.quadraticCurveTo(100,240,200,270); o.quadraticCurveTo(300,300,400,260); o.lineTo(400,400); o.lineTo(0,400); o.fill();
-  o.fillStyle='#3d7327'; o.beginPath(); o.moveTo(0,310); o.quadraticCurveTo(150,285,400,310); o.lineTo(400,400); o.lineTo(0,400); o.fill();
-  for(let y=300;y<400;y+=7){ for(let x=0;x<400;x+=8){
-    let sc=0.5+(y-300)/100;
-    o.fillStyle='#ffcc00'; for(let p=0;p<10;p++){ let a=p/10*Math.PI*2; o.beginPath(); o.ellipse(x+Math.cos(a)*4*sc, y+Math.sin(a)*4*sc, 2.8*sc, 1.2*sc, a, 0, 7); o.fill(); }
-    o.fillStyle='#2a1200'; o.beginPath(); o.arc(x,y,2.5*sc,0,7); o.fill();
+const img=new Image();
+img.crossOrigin='anonymous';
+// Portada REAL de Flower Boy - Eric White
+img.src='https://upload.wikimedia.org/wikipedia/en/c/c3/Tyler%2C_the_Creator_-_Flower_Boy.png';
+img.onload=()=>{
+  document.getElementById('carga').style.display='none';
+  document.getElementById('btn').style.display='block';
+  const off=document.createElement('canvas'); off.width=500; off.height=500;
+  const o=off.getContext('2d');
+  o.drawImage(img,0,0,500,500);
+  let data=o.getImageData(0,0,500,500).data;
+  let escala=Math.min(W/500,H/500)*0.96;
+  let ox=(W-500*escala)/2, oy=(H-500*escala)/2;
+  let parts=[];
+  // PASO 2 = MILES DE PUNTOS, MAXIMO DETALLE
+  for(let y=0;y<500;y+=2){ for(let x=0;x<500;x+=2){
+    let i=(y*500+x)*4;
+    parts.push({x:Math.random()*W,y:Math.random()*H,tx:ox+x*escala,ty:oy+y*escala,c:`rgb(${data[i]},${data[i+1]},${data[i+2]})`,s:0.8+Math.random()*1,sp:0.025+Math.random()*0.035});
   }}
-  let px=200, py=250;
-  o.fillStyle='#1a2e1a'; o.fillRect(px-10,py+45,9,55); o.fillRect(px+1,py+45,9,55);
-  o.fillStyle='#f8f8f8'; o.fillRect(px-15,py+5,30,45);
-  o.fillStyle='#3a2415'; o.beginPath(); o.arc(px-3,py-10,10,0,7); o.fill();
-  o.fillStyle='#2e9e5b'; o.beginPath(); o.arc(px-3,py-15,11,Math.PI,0); o.fill(); o.fillRect(px-14,py-15,22,4);
-  // abejas fijas para que no se mueva la imagen
-  [[60,80],[330,90],[90,140],[300,210],[150,60],[360,250]].forEach(b=>{
-    o.fillStyle='#000'; o.beginPath(); o.ellipse(b[0],b[1],7,5,0,0,7); o.fill();
-    o.fillStyle='#FFD700'; o.fillRect(b[0]-3,b[1]-5,2.5,10); o.fillRect(b[0]+1,b[1]-5,2.5,10);
-    o.fillStyle='rgba(255,255,255,0.9)'; o.beginPath(); o.ellipse(b[0],b[1]-7,5,3,0,0,7); o.fill();
-  });
-}
-escena();
-let data=o.getImageData(0,0,400,400).data;
-let escala=Math.min(W/400,H/400)*0.95;
-let ox=(W-400*escala)/2, oy=(H-400*escala)/2;
-let parts=[];
-for(let y=0;y<400;y+=2){ for(let x=0;x<400;x+=2){
-  let i=(y*400+x)*4; if(data[i+3]>10) parts.push({x:Math.random()*W,y:Math.random()*H,tx:ox+x*escala,ty:oy+y*escala,c:`rgb(${data[i]},${data[i+1]},${data[i+2]})`,s:1+Math.random()*1.2,sp:0.03+Math.random()*0.04});
-}}
-let go=false;
-function empezar(){ go=true; document.getElementById('btn').style.display='none'; }
-function loop(){
-  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
-  parts.forEach(p=>{
-    if(go){ p.x+=(p.tx-p.x)*p.sp; p.y+=(p.ty-p.y)*p.sp; }
-    else { p.x+=(Math.random()-0.5)*2; p.y+=(Math.random()-0.5)*2; }
-    ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,p.s,0,7); ctx.fill();
-  });
-  requestAnimationFrame(loop);
-}
-loop();
+  let go=false;
+  window.empezar=()=>{ go=true; document.getElementById('btn').style.display='none'; };
+  function loop(){
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+    parts.forEach(p=>{
+      if(go){ p.x+=(p.tx-p.x)*p.sp; p.y+=(p.ty-p.y)*p.sp; }
+      else { p.x+=(Math.random()-0.5)*2; p.y+=(Math.random()-0.5)*2; }
+      ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,p.s,0,7); ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  }
+  loop();
+};
+img.onerror=()=>{
+  document.getElementById('carga').innerText='No cargó la imagen de Wikipedia. Descarga la portada, súbela a tu repo como flower.jpg y cambia la línea del img.src por flower.jpg';
+};
 </script>
 </body>
 </html>
