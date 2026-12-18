@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eco</title>
+<style>html,body{margin:0;height:100%;background:#050505;overflow:hidden;font-family:monospace;color:#ddd}
+canvas{display:block}.b{position:fixed;background:#050505;color:#ddd;border:1px solid #444;padding:10px 16px;font:14px monospace;cursor:pointer;z-index:2}
+#back{top:16px;left:16px;position:fixed;background:#050505;color:#ddd;border:1px solid #444;padding:10px 16px;font:14px monospace;text-decoration:none;z-index:2}
+#box{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2;width:min(360px,90vw)}
+input{flex:1;background:#111;color:#ddd;border:1px solid #444;padding:10px;font:14px monospace;outline:none}
+button{background:#050505;color:#ddd;border:1px solid #444;padding:10px 16px;font:14px monospace;cursor:pointer}
+#hint{position:fixed;top:20px;left:50%;transform:translateX(-50%);color:#888;font:12px monospace;text-align:center;z-index:2}</style></head><body>
+<canvas id="c"></canvas><a id="back" href="../">← volver</a>
+<div id="hint">escribe algo y mándalo<br>no se guarda, solo se convierte en algo bonito</div>
+<div id="box"><input id="inp" placeholder="escribe algo..."><button id="send">Enviar</button></div>
+<audio id="au" loop><source src="eco.mp3" type="audio/mpeg"></audio>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),inp=document.getElementById('inp'),send=document.getElementById('send'),au=document.getElementById('au');
+let W,H,cs;function size(){let dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);cs=7}
+size();addEventListener('resize',size);
+let parts=[],mode='idle',msg='';
+send.onclick=()=>{if(!inp.value.trim())return;msg=inp.value;au.play().catch(()=>{});parts=[];mode='explode';
+ // texto inicial en particulas
+ for(let i=0;i<msg.length*18;i++){parts.push({x:W/2+(Math.random()-.5)*200,y:H*.4+(Math.random()-.5)*30,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3-1,life:1,ch:msg[i%msg.length],type:'text'})}
+ inp.value='';setTimeout(()=>{mode='flower';parts=[];let N=420;for(let i=0;i<N;i++){let a=(i/N)*Math.PI*2*5;let r=6+Math.sqrt(i/N)*Math.min(W,H)*.28;parts.push({x:W/2+Math.cos(a)*r,y:H*.42+Math.sin(a)*r*.8,vx:0,vy:0,life:1,ch:'*',type:'flower',petal:i%5})}},1800);
+ setTimeout(()=>{mode='butterfly';},5200);
+};
+function loop(t){
+ requestAnimationFrame(loop);g.fillStyle='rgba(5,5,5,0.28)';g.fillRect(0,0,W,H);
+ g.font='bold 12px monospace';g.textBaseline='top';
+ if(mode==='idle'){g.fillStyle='#444';g.fillText('...',W/2-10,H*.42)}
+ for(let p of parts){
+  if(mode==='explode'){p.x+=p.vx;p.y+=p.vy;p.vy+=0.02;p.life-=0.008;g.fillStyle='rgba(255,180,200,'+Math.max(0,p.life)+')';g.fillText(p.ch,p.x,p.y)}
+  if(mode==='flower'){let flutter=Math.sin(t/300+p.x*.02)*2;let col=p.petal%2?'#ff8fb0':'#ffd6e6';g.fillStyle=col;g.fillText(p.petal===4?'o':'*',p.x+flutter,p.y)}
+ }
+ if(mode==='butterfly'){ // mariposa simple que aletea
+  let bx=W/2+Math.sin(t/1000)*60,by=H*.42+Math.sin(t/800)*20,wing=Math.sin(t/12)*10;
+  g.fillStyle='#ff8fb0';for(let s of [-1,1]){g.fillText('~',bx+s*wing,by);g.fillText('~',bx+s*wing*0.7,by+12);g.fillText('*',bx,by)}
+ }
+}
+requestAnimationFrame(loop);
+</script></body></html>
