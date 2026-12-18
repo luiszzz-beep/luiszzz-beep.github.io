@@ -1,93 +1,116 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Proyecto 02 // Test</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      background: #050505;
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      font-family: monospace;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    .back {
-      position: fixed;
-      top: 20px;
-      left: 20px;
-      color: #fff;
-      text-decoration: none;
-      background: rgba(0,0,0,0.7);
-      padding: 10px 15px;
-      border: 1px solid #444;
-      border-radius: 4px;
-      z-index: 10;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flower Boy - Girasoles</title>
+<style>
+  body{margin:0;background:#000;overflow:hidden}
+  canvas{display:block}
+  #volver{position:fixed;top:12px;left:12px;color:#fff;text-decoration:none;font-size:13px;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:20px;z-index:10}
+  #btn{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#FFD700;color:#000;border:none;padding:13px 26px;border-radius:30px;font-weight:bold;font-size:15px;cursor:pointer;z-index:10}
+</style>
 </head>
 <body>
-  <a href="../" class="back">← volver</a>
-  <canvas id="canvas"></canvas>
+<a id="volver" href="../">← volver</a>
+<canvas id="c"></canvas>
+<button id="btn" onclick="empezar()">▶ Ver animación</button>
+<script>
+const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+canvas.width=innerWidth; canvas.height=innerHeight;
+const W=canvas.width, H=canvas.height;
 
-  <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    let W = canvas.width = window.innerWidth;
-    let H = canvas.height = window.innerHeight;
+// Canvas oculto donde dibujamos la escena real a color
+const off=document.createElement('canvas'); off.width=220; off.height=220;
+const o=off.getContext('2d');
 
-    window.addEventListener('resize', () => {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
-    });
+let t=0, zoom=3.2, iniciado=false, abejas=[];
+for(let i=0;i<10;i++) abejas.push({x:Math.random(), y:0.15+Math.random()*0.5, s:0.6+Math.random()*0.8, ph:Math.random()*6});
 
-    function draw() {
-      // Fondo negro
-      ctx.fillStyle = '#050505';
-      ctx.fillRect(0, 0, W, H);
-
-      // Sol
-      ctx.fillStyle = '#ffe082';
-      ctx.beginPath();
-      ctx.arc(W * 0.2, H * 0.25, 40, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Colina
-      ctx.fillStyle = '#33691e';
-      ctx.beginPath();
-      ctx.moveTo(0, H * 0.6);
-      ctx.quadraticCurveTo(W * 0.5, H * 0.4, W, H * 0.6);
-      ctx.lineTo(W, H);
-      ctx.lineTo(0, H);
-      ctx.closePath();
-      ctx.fill();
-
-      // Girasoles (círculos base)
-      ctx.fillStyle = '#ffd54f';
-      for (let i = 0; i < 10; i++) {
-        let gx = (W / 10) * i + 30;
-        let gy = H * 0.75 + Math.sin(i + Date.now()/500) * 15;
-        ctx.beginPath();
-        ctx.arc(gx, gy, 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#1b1b1b';
-        ctx.beginPath();
-        ctx.arc(gx, gy, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffd54f';
-      }
-
-      requestAnimationFrame(draw);
+function dibujarEscena(){
+  // cielo
+  let g=o.createLinearGradient(0,0,0,220);
+  g.addColorStop(0,'#ff9d00'); g.addColorStop(0.55,'#ff5e00'); g.addColorStop(1,'#e62e1b');
+  o.fillStyle=g; o.fillRect(0,0,220,220);
+  // sol
+  o.fillStyle='#fff8dc'; o.beginPath(); o.arc(45,85,9,0,7); o.fill();
+  // arcoiris
+  o.strokeStyle='rgba(255,255,150,0.7)'; o.lineWidth=4; o.beginPath(); o.arc(230,50,80,Math.PI,Math.PI*1.4); o.stroke();
+  // nubes
+  o.fillStyle='#fff2c7';
+  function nube(x,y,s){ for(let i=0;i<5;i++){ o.beginPath(); o.arc(x+i*12*s, y+Math.random()*4, 11*s, 0, 7); o.fill(); } }
+  nube(25,45,1); nube(145,75,1.2); nube(160,30,0.7); nube(60,110,0.8);
+  // colinas
+  o.fillStyle='#2d5a22'; o.beginPath(); o.moveTo(0,155); o.quadraticCurveTo(60,135,110,152); o.quadraticCurveTo(170,170,220,148); o.lineTo(220,220); o.lineTo(0,220); o.fill();
+  o.fillStyle='#3a6b2a'; o.beginPath(); o.moveTo(0,170); o.quadraticCurveTo(100,150,220,170); o.lineTo(220,220); o.lineTo(0,220); o.fill();
+  // campo girasoles abajo - con detalle
+  for(let y=165;y<220;y+=8){
+    for(let x=0;x<220;x+=9){
+      let sc = 0.5 + (y-165)/55;
+      o.fillStyle='#FFD700';
+      for(let p=0;p<8;p++){ let a=p/8*Math.PI*2; o.beginPath(); o.ellipse(x+Math.cos(a)*4*sc, y+Math.sin(a)*4*sc, 2.2*sc, 1*sc, a, 0, 7); o.fill(); }
+      o.fillStyle='#2b1600'; o.beginPath(); o.arc(x,y,2.5*sc,0,7); o.fill();
     }
+  }
+  // persona centro - silueta simple pero con detalle
+  o.fillStyle='#1a1a1a'; o.beginPath(); o.arc(110,108,10,0,7); o.fill(); // cabeza
+  o.fillStyle='#2e8b57'; o.beginPath(); o.ellipse(110,100,12,4,0,0,7); o.fill(); // gorra
+  o.fillStyle='#f5f5f5'; o.fillRect(100,118,20,52); // playera
+  o.fillStyle='#1e3a1e'; o.fillRect(102,170,8,50); o.fillRect(112,170,8,50); // pantalón
+  // abejas - se mueven
+  abejas.forEach(b=>{
+    let bx=(b.x + Math.sin(t*0.01 + b.ph)*0.02)*220;
+    let by=b.y*220 + Math.sin(t*0.05 + b.ph)*6;
+    o.fillStyle='#000'; o.beginPath(); o.ellipse(bx,by,4*b.s,3*b.s,0,0,7); o.fill();
+    o.fillStyle='#FFD700'; o.fillRect(bx-2,by-3,2,6); o.fillRect(bx+1,by-3,2,6);
+    o.fillStyle='rgba(255,255,255,0.8)'; o.beginPath(); o.ellipse(bx,by-4,3,2,-0.5,0,7); o.fill();
+  });
+}
 
-    draw();
-  </script>
+const CHARS = " .:-=+*#%@";
+function frame(){
+  t++;
+  dibujarEscena();
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+  // zoom animado como el video: empieza cerca, se aleja, luego vuelve
+  let target = iniciado ? 1 : 3.2;
+  if(iniciado){
+    // loop: zoom out lento, espera, zoom in rapido al final
+    let ciclo = (t % 900) / 900;
+    if(ciclo < 0.7) zoom = 3.2 - ciclo/0.7 * 2.2;
+    else zoom = 1 + (ciclo-0.7)/0.3 * 2.2;
+  }
+  let img = o.getImageData(0,0,220,220).data;
+  // MAS CARACTERES = MAS DETALLE. Aqui usamos paso de 5px, bien denso
+  let paso = 5;
+  let cx = 110, cy = 120;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(let y=0;y<220;y+=paso){
+    for(let x=0;x<220;x+=paso){
+      let i=(y*220+x)*4;
+      let r=img[i], gg=img[i+1], b=img[i+2];
+      let brillo=(r+gg+b)/3;
+      let ch = CHARS[Math.floor(brillo/255*(CHARS.length-1))];
+      // Posicion con zoom desde el centro
+      let sx=(x-cx)*zoom + W/2;
+      let sy=(y-cy)*zoom + H/2;
+      if(sx<-10||sx>W+10||sy<-10||sy>H+10) continue;
+      // Si es girasol, usa flor en vez de letra para mas detalle
+      if(r>200 && gg>150 && b<50 && y>160){
+        ctx.font=`${9*zoom}px Arial`;
+        ctx.fillStyle=`rgb(${r},${gg},${b})`;
+        ctx.fillText('🌻', sx, sy);
+      } else {
+        ctx.font=`bold ${9*zoom}px monospace`;
+        ctx.fillStyle=`rgb(${r},${gg},${b})`;
+        ctx.fillText(ch, sx, sy);
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+function empezar(){ iniciado=true; document.getElementById('btn').style.display='none'; }
+</script>
 </body>
 </html>
