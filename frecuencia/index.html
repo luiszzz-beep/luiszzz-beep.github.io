@@ -6,41 +6,71 @@ canvas{display:block}.b{position:fixed;background:#0a0a0a;color:#ddd;border:1px 
 #back{top:16px;left:16px}#go{bottom:28px;left:50%;transform:translateX(-50%)}
 #dial{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);width:min(320px,80vw);z-index:2;accent-color:#ff8fb0}
 #freq{position:fixed;bottom:108px;left:50%;transform:translateX(-50%);font:16px monospace;color:#ff8fb0;z-index:2}
-#hint{position:fixed;top:20px;left:50%;transform:translateX(-50%);color:#888;font:12px monospace;z-index:2;text-align:center}</style></head><body>
+#hint{position:fixed;top:20px;left:50%;transform:translateX(-50%);color:#888;font:12px monospace;z-index:2;text-align:center}
+#status{position:fixed;top:60px;left:50%;transform:translateX(-50%);color:#666;font:12px monospace;z-index:2;text-align:center}</style></head><body>
 <canvas id="c"></canvas><a id="back" class="b" href="../">← volver</a>
 <div id="hint">mueve la perilla<br>hay mucho ruido, pero hay un punto donde se escucha claro</div>
+<div id="status"></div>
 <div id="freq">88.0 FM</div>
 <input id="dial" type="range" min="880" max="1080" value="880">
 <button id="go" class="b">Encender radio</button>
-<audio id="au" loop><source src="frecuencia.mp3" type="audio/mpeg"></audio>
+<audio id="au" loop preload="auto"><source src="frecuencia.mp3" type="audio/mpeg"></audio>
 <script>
-const cv=document.getElementById('c'),g=cv.getContext('2d'),dial=document.getElementById('dial'),freq=document.getElementById('freq'),au=document.getElementById('au'),go=document.getElementById('go');
+const cv=document.getElementById('c'),g=cv.getContext('2d'),dial=document.getElementById('dial'),freq=document.getElementById('freq'),au=document.getElementById('au'),go=document.getElementById('go'),status=document.getElementById('status');
 let W,H,cs,started=false;const TARGET=107.3;
+let hasAudio=false;
+au.addEventListener('canplay',()=>{hasAudio=true;status.textContent=''});
+au.addEventListener('error',()=>{hasAudio=false;status.textContent='⚠️ no encontré frecuencia.mp3 - sube el mp3 a esta carpeta';});
+setTimeout(()=>{if(!hasAudio && started) status.textContent='⚠️ no encontré frecuencia.mp3 - sube el mp3 a esta carpeta'},3000);
+
 function size(){let dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);cs=Math.max(4,Math.min(7,Math.round(Math.min(W,H)/85)))}
 size();addEventListener('resize',size);
-go.onclick=()=>{started=true;go.textContent='Apagar';if(go.textContent==='Apagar'){go.textContent='Encender';started=false;au.pause()}};
-let seed=1;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+
+go.onclick=()=>{
+  if(!started){
+    started=true;go.textContent='Apagar radio';
+    au.play().catch(()=>{status.textContent='dale otra vez a Encender para que suene - el cel bloquea el audio';});
+  } else {
+    started=false;go.textContent='Encender radio';au.pause();
+  }
+};
+
 function loop(t){
- requestAnimationFrame(loop);g.fillStyle='#0a0a0a';g.fillRect(0,0,W,H);
+ requestAnimationFrame(loop);
+ g.fillStyle='#0a0a0a';g.fillRect(0,0,W,H);
  let v=dial.value/10;freq.textContent=v.toFixed(1)+' FM';
- let dist=Math.abs(v-TARGET);let clear=Math.max(0,1-dist/2.5);
- if(started&&clear>.85){au.volume=1;au.play().catch(()=>{})}else if(started){au.volume=0.08;au.pause()}
- // radio de caracteres
+ let dist=Math.abs(v-TARGET);
+ let clear=Math.max(0,1-dist/2.0);
+ // ESTO ES LO QUE ARREGLÉ: el volumen sube poco a poco cuando te acercas
+ if(started && hasAudio){
+   au.volume=clear<0.1?0:clear;
+   if(clear>0.1 && au.paused) au.play().catch(()=>{});
+ } else if(!started){
+   au.pause();
+ }
  g.font='bold '+(cs*1.1)+'px monospace';g.textBaseline='top';
  let cx=W/2,cy=H*.42,R=Math.min(W,H)*.33;
- for(let y=-R;y<R;y+=cs){for(let x=-R*1.4;x<R*1.4;x+=cs*.6){
-  let nx=x/(R*1.4),ny=y/R;if(nx*nx+ny*ny>1)continue;
-  let noise=rnd();let ch='#%&@*+=-:.'[Math.floor(noise*10)];
-  if(clear>.6){ // se forma la onda clara
-   let wave=Math.sin((x*.05)+(t/300))*8;if(Math.abs(y-wave)<cs*1.2){ch='~';g.fillStyle='rgb(255,140,180)';}else{ch=' ';g.fillStyle='#0a0a0a'}
-  } else {
-   let lum=60+noise*120;g.fillStyle='rgb('+lum+','+lum+','+lum+')';
-   if(clear>.3 && Math.abs(y)<10) g.fillStyle='rgb(255,140,180)';
+ for(let y=-R;y<R;y+=cs){
+  for(let x=-R*1.4;x<R*1.4;x+=cs*.6){
+   let nx=x/(R*1.4),ny=y/R;if(nx*nx+ny*ny>1)continue;
+   let noise=Math.random();
+   if(clear>.7){
+     let wave=Math.sin((x*.05)+(t/300))*8;
+     if(Math.abs(y-wave)<cs*1.2){g.fillStyle='rgb(255,140,180)';g.fillText('~',cx+x,cy+y)}
+     else {g.fillStyle='#0a0a0a';g.fillText(' ',cx+x,cy+y)}
+   } else {
+     let ch='#%&@*+=-:.'[Math.floor(noise*10)];
+     let lum=60+noise*120;g.fillStyle='rgb('+lum+','+lum+','+lum+')';
+     if(clear>.3 && Math.abs(y)<10) g.fillStyle='rgb(255,140,180)';
+     g.fillText(ch,cx+x,cy+y);
+   }
   }
-  g.fillText(ch,cx+x,cy+y);
- }}
- if(started){g.fillStyle=clear>.85?'#ff8fb0':'#666';g.fillText(clear>.85?'● SEÑAL CLARA':'○ BUSCANDO SEÑAL...',20,60)}
+ }
+ if(started){
+   g.fillStyle=clear>.85?'#ff8fb0':'#666';
+   g.fillText(clear>.85?'● SEÑAL CLARA - 107.3':'○ BUSCANDO SEÑAL... '+v.toFixed(1),20,60);
+   if(clear>.85 && navigator.vibrate) navigator.vibrate(20);
+ }
 }
 requestAnimationFrame(loop);
-dial.addEventListener('input',()=>{if(started){let v=dial.value/10;let d=Math.abs(v-TARGET);if(d<.3) navigator.vibrate&&navigator.vibrate(20)}});
 </script></body></html>
