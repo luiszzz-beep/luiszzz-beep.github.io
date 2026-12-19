@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Retos</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="o">Pica para un reto</div><div id="s" style="font-size:60px;min-height:70px"></div><button id="b">Nuevo reto</button></main>
+<script>
+const R=['Haz 5 sentadillas','Manda un meme','Toma agua','Estira los brazos','Haz 10 saltos','Cuenta del 10 al 1','Baila','Haz una cara chistosa'];let t;
+b.onclick=()=>{clearInterval(t);o.textContent=R[Math.random()*R.length|0];let n=10;s.textContent=n;t=setInterval(()=>{s.textContent=--n||'¡Tiempo!';if(!n)clearInterval(t)},1000)};
+</script></body></html>
