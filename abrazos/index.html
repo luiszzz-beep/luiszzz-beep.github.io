@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cajero de abrazos</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="o" style="border:1px dashed #666;padding:20px;max-width:260px;margin:0 auto 20px;font-size:15px">CAJERO DE ABRAZOS<br>Pica el botón</div><button id="b">Sacar ticket</button></main>
+<script>
+b.onclick=()=>{o.innerHTML='CAJERO DE ABRAZOS<br>------------<br>VALE POR 1 ABRAZO<br>------------<br>Folio '+(Math.random()*1e6|0)+'<br>'+new Date().toLocaleString()};
+</script></body></html>
