@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Semáforo</title><link rel="stylesheet" href="../s.css"><style>.d{width:70px;height:70px;border-radius:50%;margin:10px auto;opacity:.15}</style></head><body><a id="back" href="../">← volver</a>
+<main><div style="width:100px;margin:0 auto 20px;border:1px solid #444;padding:10px"><div class="d" style="background:#2ea043"></div><div class="d" style="background:#d29922"></div><div class="d" style="background:#da3633"></div></div><button id="b">¿Cómo andas hoy?</button><div id="o"></div></main>
+<script>
+const C=document.querySelectorAll('.d'),T=['Verde: andas bien','Amarillo: ve con calma','Rojo: ya vete a dormir'];
+b.onclick=()=>{const k=Math.random()*3|0;C.forEach((d,i)=>d.style.opacity=i==k?1:.15);o.textContent=T[k]};
+</script></body></html>
