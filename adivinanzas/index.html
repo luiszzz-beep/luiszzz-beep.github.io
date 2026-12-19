@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Adivinanzas</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="o"></div><input id="i"><br><button id="b">Probar</button><button id="h">Pista</button><button id="n">Otra</button><div id="m"></div></main>
+<script>
+const A=[['Blanca por dentro, verde por fuera. Si quieres que te lo diga, espera.','pera','Es una fruta'],['Oro parece, plata no es.','platano','Fruta amarilla'],['Tengo agujas y no sé coser, tengo números y no sé leer.','reloj','Da la hora'],['Vuelo de noche, duermo de día y nunca verás plumas en ala mía.','murcielago','Mamífero volador'],['Cuanto más se seca, más moja.','toalla','Está en el baño'],['Redondo, redondo, sin tapa ni fondo.','anillo','Va en el dedo']];
+let q;const N=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function nx(){q=A[Math.random()*A.length|0];o.textContent=q[0];m.textContent='';i.value=''}
+b.onclick=()=>m.textContent=N(i.value).includes(q[1])?'¡Le atinaste!':'Nel, intenta otra vez';
+h.onclick=()=>m.textContent='Pista: '+q[2];n.onclick=nx;nx();
+</script></body></html>
