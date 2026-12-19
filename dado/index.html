@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dado de citas</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="d" style="font-size:80px;border:1px solid #444;width:140px;height:140px;line-height:140px;margin:0 auto 20px">⚀</div><button id="b">Tirar dado</button><div id="o"></div></main>
+<script>
+const D=['Cine','Parque','Tacos','Quedarse en casa','Helado','Caminar'],F='⚀⚁⚂⚃⚄⚅';
+b.onclick=()=>{let n=0;o.textContent='';const t=setInterval(()=>{const k=Math.random()*6|0;d.textContent=F[k];if(++n>10){clearInterval(t);o.textContent=D[k]}},80)};
+</script></body></html>
