@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Burbujero</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<canvas id="c" style="position:fixed;inset:0;touch-action:none"></canvas>
+<div style="position:fixed;bottom:16px;width:100%;color:#555;font-size:12px">desliza el dedo</div>
+<script>
+const g=c.getContext('2d');let W,H,B=[],S=[];
+function z(){W=c.width=innerWidth;H=c.height=innerHeight;g.font='16px monospace'}z();onresize=z;
+function sp(e){for(let i=0;i<2;i++)B.push({x:e.clientX+Math.random()*30-15,y:e.clientY,r:6+Math.random()*16,v:.6+Math.random()*1.2,l:60+Math.random()*200,p:Math.random()*6})}
+c.addEventListener('pointermove',sp);c.addEventListener('pointerdown',sp);
+(function f(){g.clearRect(0,0,W,H);
+B=B.filter(b=>{b.y-=b.v;b.x+=Math.sin(b.y/30+b.p)*.6;b.l--;
+if(b.l<=0||b.y<0){for(let i=0;i<5;i++)S.push({x:b.x,y:b.y,vx:Math.random()*4-2,vy:Math.random()*4-2,l:30});return false}
+g.strokeStyle='rgba(150,226,255,.7)';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.stroke();return true});
+S=S.filter(s=>s.l>0);S.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.l--;g.globalAlpha=s.l/30;g.fillStyle='#ffe27a';g.fillText('✦',s.x,s.y)});g.globalAlpha=1;
+requestAnimationFrame(f)})();
+</script></body></html>
