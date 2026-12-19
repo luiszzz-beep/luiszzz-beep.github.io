@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Adivina el número - Proyecto 07</title>
+<style>
+html,body{margin:0;height:100%;background:#050505;color:#ddd;font-family:monospace;text-align:center}
+#back{position:fixed;top:16px;left:16px;border:1px solid #444;padding:10px 16px;color:#ddd;text-decoration:none;font-size:14px;background:#050505}
+main{padding-top:110px}
+input,button{background:#050505;color:#ddd;border:1px solid #444;padding:12px;font:18px monospace;width:110px;text-align:center}
+button{width:auto;padding:12px 20px}
+#m{font-size:20px;margin:24px 0;min-height:30px}
+</style></head><body>
+<a id="back" href="../">← volver</a>
+<main><div>Pensé un número del 1 al 100</div><br>
+<input id="i" type="number" inputmode="numeric" min="1" max="100"> <button id="b">Probar</button>
+<div id="m"></div><div id="t" style="color:#666"></div></main>
+<script>
+let n,t;const m=document.getElementById('m'),i=document.getElementById('i'),T=document.getElementById('t');
+function reset(){n=Math.random()*100+1|0;t=0;T.textContent='';m.textContent=''}
+document.getElementById('b').onclick=()=>{const v=+i.value;if(!v||v<1||v>100){m.textContent='Pon un número del 1 al 100';return}
+ if(m.dataset.w){m.dataset.w='';reset()}
+ t++;T.textContent='Intentos: '+t;
+ if(v==n){m.textContent='¡Le atinaste en '+t+' intentos! Toca Probar para jugar otra vez';m.dataset.w=1}
+ else m.textContent=v<n?'Más arriba':'Más abajo';i.value=''};
+reset();
+</script></body></html>
