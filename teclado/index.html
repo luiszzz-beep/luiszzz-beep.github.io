@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Teclado floral - Proyecto 03</title>
+<style>
+html,body{margin:0;height:100%;background:#050505;overflow:hidden;font-family:monospace;touch-action:manipulation}
+canvas{display:block}
+#back{position:fixed;top:16px;left:16px;background:#050505;color:#ddd;border:1px solid #444;padding:10px 16px;font:14px monospace;text-decoration:none;z-index:2}
+#hud{position:fixed;top:66px;width:100%;text-align:center;pointer-events:none;z-index:2}
+#nm{color:#ddd;font-size:24px;letter-spacing:4px;min-height:30px}
+#inf{color:#888;font-size:12px;margin-top:6px;min-height:16px}
+#kb{position:fixed;bottom:0;left:0;right:0;padding:8px;background:#050505;z-index:2}
+.r{display:flex;gap:4px;margin-bottom:4px;justify-content:center}
+.r button{flex:1;min-width:0;max-width:44px;height:40px;background:#0b0b0b;border:1px solid #333;font:bold 15px monospace;padding:0}
+.r button:active{background:#222}
+.r.a button{max-width:none;color:#ddd;font-size:13px}
+</style></head><body>
+<canvas id="c"></canvas>
+<a id="back" href="../">← volver</a>
+<div id="hud"><div id="nm"></div><div id="inf"></div></div>
+<div id="kb"></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),kb=document.getElementById('kb'),nm=document.getElementById('nm'),inf=document.getElementById('inf');
+const FL={A:['Azalea','calma'],B:['Begonia','cuidado'],C:['Clavel','carácter'],D:['Dalia','elegancia'],E:['Edelweiss','constancia'],F:['Fresia','confianza'],G:['Girasol','alegría'],H:['Hortensia','gratitud'],I:['Iris','esperanza'],J:['Jazmín','dulzura'],K:['Kalanchoe','resistencia'],L:['Lirio','pureza'],M:['Margarita','sencillez'],N:['Nardo','encanto'],O:['Orquídea','fuerza'],P:['Peonía','buena suerte'],Q:['Quiebraplatos','sorpresa'],R:['Rosa','aprecio'],S:['Salvia','salud'],T:['Tulipán','entusiasmo'],U:['Uña de gato','protección'],V:['Violeta','modestia'],W:['Wisteria','fortaleza'],X:['Xeranthemum','recuerdo'],Y:['Yuca','lealtad'],Z:['Zinnia','amistad']};
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ',GOLD=2.399963,TAU=6.2832,PC='()[]{}<>*~o&';
+let W,H,dpr,CX,CY,BY,S,flowers=[],debris=[],name='';
+const hue=i=>(i*137.5)%360;
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);S=Math.min(1,W/400);BY=H-kb.offsetHeight-90*S;CX=W/2;CY=BY-185*S}
+function mk(i){const h=hue(i),np=5+i%4,rot=Math.random()*TAU,pc=PC[i%PC.length],p=[];
+ for(let k=0;k<np;k++){const a=rot+k*TAU/np,ca=Math.cos(a),sa=Math.sin(a);
+  for(let d=1;d<=4;d++){const r=d*6.5;p.push({x:ca*r,y:sa*r*.9,c:pc,col:`hsl(${h},80%,${45+d*7}%)`});
+   if(d>=3)for(const s of[-1,1])p.push({x:ca*r-sa*s*4,y:(sa*r+ca*s*4)*.9,c:pc,col:`hsl(${h},75%,${40+d*6}%)`})}}
+ p.push({x:0,y:0,c:'@',col:'#f5d442'});
+ for(let k=0;k<5;k++)p.push({x:Math.cos(k*1.2566)*3.5,y:Math.sin(k*1.2566)*3.5,c:'o',col:'#e8b820'});
+ return{i,p,b:performance.now()}}
+function hud(){nm.textContent=name||'_';const l=name.slice(-1);inf.textContent=l?`${l} · ${FL[l][0]}: ${FL[l][1]}`:'escribe un nombre'}
+function add(ch){if(name.length>=20)return;const i=ABC.indexOf(ch);if(i<0)return;name+=ch;flowers.push(mk(i));hud()}
+function del(){name=name.slice(0,-1);flowers.pop();hud()}
+const wp=i=>{const r=30*S*Math.sqrt(i+.35),t=i*GOLD;return[CX+r*Math.cos(t),CY+r*Math.sin(t)*.8]};
+const stem=(x,y)=>{const n=Math.max(2,Math.floor(Math.hypot(CX-x,BY-y)/10)),o=[];for(let k=1;k<n;k++){const t=k/n;o.push([x+(CX-x)*t,y+(BY-y)*t])}return o};
+const deb=(x,y,c,col)=>({x,y,vx:(Math.random()-.5)*8,vy:-Math.random()*7-1,c,col,l:70+Math.random()*90,m:160});
+function destroy(){flowers.forEach((f,i)=>{const[x,y]=wp(i);f.p.forEach(p=>debris.push(deb(x+p.x*S,y+p.y*S,p.c,p.col)));stem(x,y).forEach(q=>debris.push(deb(q[0],q[1],'|','#2f7d3a')))});flowers=[];name='';hud()}
+// teclado
+['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach(row=>{const d=document.createElement('div');d.className='r';
+ for(const ch of row){const b=document.createElement('button');b.textContent=ch;b.style.color=`hsl(${hue(ABC.indexOf(ch))},80%,62%)`;b.onclick=()=>add(ch);d.appendChild(b)}kb.appendChild(d)});
+{const d=document.createElement('div');d.className='r a';
+ [['⌫ borrar',del],['Destruir',destroy]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;d.appendChild(b)});kb.appendChild(d)}
+addEventListener('keydown',e=>{if(e.key==='Backspace')del();else if(/^[a-z]$/i.test(e.key))add(e.key.toUpperCase())});
+size();addEventListener('resize',size);hud();
+function loop(now){
+ requestAnimationFrame(loop);const t=now/1000;
+ g.fillStyle='#050505';g.fillRect(0,0,W,H);
+ g.font='bold '+Math.round(13*S+1)+'px monospace';g.textAlign='center';g.textBaseline='middle';
+ const pos=flowers.map((f,i)=>{let a=Math.min(1,(now-f.b)/500);a=1-Math.pow(1-a,3);const[x,y]=wp(i);
+  return{a,x:CX+(x-CX)*a+Math.sin(t*1.1+i)*2*S,y:BY+(y-BY)*a}});
+ g.fillStyle='#2f7d3a';
+ pos.forEach(q=>{g.globalAlpha=q.a;stem(q.x,q.y).forEach(s=>g.fillText('|',s[0],s[1]))});
+ g.globalAlpha=1;
+ for(let r=0;r<10;r++){const y=BY-20*S+r*10*S,hw=(56*(1-r/10)+4)*S;
+  g.fillStyle=r===6?'#ffece2':`hsl(340,60%,${75-r*3}%)`;
+  for(let x=-hw;x<=hw;x+=9*S)g.fillText(r===6?'=':':',CX+x,y)}
+ for(let i=flowers.length-1;i>=0;i--){const f=flowers[i],q=pos[i];g.globalAlpha=q.a;
+  for(const p of f.p){g.fillStyle=p.col;g.fillText(p.c,q.x+p.x*S*q.a,q.y+p.y*S*q.a)}}
+ g.globalAlpha=1;
+ debris=debris.filter(d=>d.l>0);
+ for(const d of debris){d.x+=d.vx;d.y+=d.vy;d.vy+=.25;d.vx*=.99;d.l--;g.globalAlpha=Math.max(0,d.l/d.m);g.fillStyle=d.col;g.fillText(d.c,d.x,d.y)}
+ g.globalAlpha=1}
+requestAnimationFrame(loop);
+</script></body></html>
