@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ruleta - Proyecto 04</title>
+<style>
+html,body{margin:0;height:100%;background:#050505;color:#ddd;font-family:monospace;text-align:center}
+#back{position:fixed;top:16px;left:16px;border:1px solid #444;padding:10px 16px;color:#ddd;text-decoration:none;font-size:14px;background:#050505}
+canvas{margin-top:90px}
+button{background:#050505;color:#ddd;border:1px solid #444;padding:12px 24px;font:16px monospace;margin-top:16px}
+#r{font-size:20px;margin-top:20px;min-height:28px}
+</style></head><body>
+<a id="back" href="../">← volver</a>
+<canvas id="c" width="310" height="300"></canvas>
+<div id="r"></div><button id="b">Girar</button>
+<script>
+const o=['Ver peli','Caminar','Tacos','Dormir','Leer','Videojuegos','Cocinar','Tomar aire'],T=Math.PI*2;
+const c=document.getElementById('c'),g=c.getContext('2d'),r=document.getElementById('r');let a=0,v=0;
+function win(){return Math.floor((((-a)%T)+T)%T/(T/o.length))}
+function d(){g.clearRect(0,0,310,300);const s=T/o.length;
+ for(let i=0;i<o.length;i++){g.beginPath();g.moveTo(150,150);g.arc(150,150,140,a+i*s,a+(i+1)*s);g.fillStyle=i%2?'#111':'#1b1b1b';g.fill();g.strokeStyle='#444';g.stroke();
+ g.save();g.translate(150,150);g.rotate(a+(i+.5)*s);g.fillStyle='#ddd';g.font='12px monospace';g.textAlign='right';g.fillText(o[i],128,4);g.restore()}
+ g.fillStyle='#2ea043';g.beginPath();g.moveTo(310,150);g.lineTo(285,140);g.lineTo(285,160);g.fill()}
+function l(){if(v>0){a+=v;v*=.985;if(v<.003){v=0;r.textContent='→ '+o[win()]}}d();requestAnimationFrame(l)}
+b.onclick=()=>{if(v)return;r.textContent='';v=.3+Math.random()*.3};
+l();
+</script></body></html>
