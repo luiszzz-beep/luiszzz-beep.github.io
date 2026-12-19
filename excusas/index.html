@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Excusas - Proyecto 08</title>
+<style>
+html,body{margin:0;height:100%;background:#050505;color:#ddd;font-family:monospace;text-align:center}
+#back{position:fixed;top:16px;left:16px;border:1px solid #444;padding:10px 16px;color:#ddd;text-decoration:none;font-size:14px;background:#050505}
+main{padding:130px 24px 0}
+#e{font-size:20px;min-height:100px;line-height:1.4}
+button{background:#050505;color:#ddd;border:1px solid #444;padding:14px 26px;font:16px monospace}
+</style></head><body>
+<a id="back" href="../">← volver</a>
+<main><div id="e">Toca para generar una excusa</div><br><button id="b">Nueva excusa</button></main>
+<script>
+const A=['No fui porque','No llegué porque','No contesté porque','Se me olvidó porque','Tuve que cancelar porque'];
+const B=['mi gato me escondió las llaves','había mucho tráfico de tortugas','me quedé atorado en una reunión de mi almohada','mi cel se puso en huelga','una paloma se robó mi cartera','el elevador se declaró en descanso','me perdí en mi propia colonia','estaba negociando con un perro de la calle','mi despertador pidió vacaciones','el WiFi me dejó en visto'];
+const e=document.getElementById('e');
+document.getElementById('b').onclick=()=>{e.textContent=A[Math.random()*A.length|0]+' '+B[Math.random()*B.length|0]+'.'};
+</script></body></html>
