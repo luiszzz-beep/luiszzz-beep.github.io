@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contador</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="o" style="font-size:80px">0</div><button id="b">+1</button></main>
+<script>
+let n=0;try{n=+localStorage.k||0}catch(e){}o.textContent=n;
+b.onclick=()=>{n++;o.textContent=n;try{localStorage.k=n}catch(e){}};
+</script></body></html>
