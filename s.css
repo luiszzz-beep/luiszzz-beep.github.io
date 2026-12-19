@@ -1,0 +1,7 @@
+html,body{margin:0;min-height:100%;background:#050505;color:#ddd;font-family:monospace;text-align:center}
+#back{position:fixed;top:16px;left:16px;border:1px solid #444;padding:10px 16px;color:#ddd;text-decoration:none;font-size:14px;background:#050505;z-index:2}
+main{padding:110px 24px 0}
+button{background:#050505;color:#ddd;border:1px solid #444;padding:12px 22px;font:16px monospace;margin:6px}
+input{background:#050505;color:#ddd;border:1px solid #444;padding:12px;font:16px monospace;text-align:center;width:200px}
+#o{font-size:20px;min-height:60px;line-height:1.4;margin:20px 0}
+canvas{display:block;margin:0 auto}
