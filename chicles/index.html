@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chicles</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="m" style="width:140px;height:140px;border:1px solid #444;border-radius:50%;margin:0 auto 20px;transition:background .3s"></div><button id="b">Girar perilla</button><div id="o"></div></main>
+<script>
+const C=['#ee7fae','#58a6ff','#2ea043','#d29922','#a371f7'],M=['Hoy va a salir bien','Toma agua','Ya merito es fin de semana','Respira profundo','Algo rico te espera','Camina un poco','Descansa tantito','Lo estás haciendo bien'];
+b.onclick=()=>{m.style.background='#050505';o.textContent='';setTimeout(()=>{m.style.background=C[Math.random()*C.length|0];o.textContent=M[Math.random()*M.length|0]},500)};
+</script></body></html>
