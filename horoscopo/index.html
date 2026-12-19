@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Horóscopo</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><input id="i" placeholder="tu comida favorita"><br><button id="b">Ver horóscopo</button><div id="o"></div></main>
+<script>
+const F=['te va a ir bien','alguien te va a invitar algo rico','cuidado con picar de más','toca descansar','vas a brillar','todo se resuelve con calma'];
+b.onclick=()=>{o.textContent='Hoy eres '+(i.value.trim()||'taco')+', '+F[Math.random()*F.length|0]};
+</script></body></html>
