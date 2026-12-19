@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hambre</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div style="height:200px"><div id="v" style="width:120px;height:120px;border:1px solid #888;border-radius:50%;margin:40px auto;line-height:120px;font-size:30px;transition:.2s">◠‿◠</div></div><input id="i" type="range" min="1" max="10" value="5" style="width:80%"><div id="o"></div></main>
+<script>
+const T=['Ni hambre','Casi nada','Un snack','Algo ligero','Ya se antoja','Hambre normal','Hambre fuerte','Mucha hambre','Se me cae el mundo','Dame de comer YA'];
+i.oninput=()=>{v.style.transform=`scale(${.6+i.value*.12})`;o.textContent=i.value+'/10 · '+T[i.value-1]};i.oninput();
+</script></body></html>
