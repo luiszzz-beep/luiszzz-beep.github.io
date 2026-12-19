@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ahorcado</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><pre id="p" style="font-size:20px;display:inline-block;text-align:left"></pre><div id="o" style="letter-spacing:6px;font-size:24px"></div><div id="k"></div></main>
+<script>
+const W=['luna','mar','sol','flor','nube','estrella','jardin','brisa','aurora','arcoiris'];let w,u,e;
+function r(){w=W[Math.random()*W.length|0];u=[];e=0;d()}
+function d(){const ok=[...w].every(l=>u.includes(l));
+p.textContent=`  +---+\n  ${e>0?'O':' '}   |\n ${e>2?'/':' '}${e>1?'|':' '}${e>3?'\\':' '}  |\n ${e>4?'/':' '} ${e>5?'\\':' '}  |\n      ===`;
+o.textContent=[...w].map(l=>u.includes(l)||e>5?l:'_').join(' ')+(ok?'  ¡Ganaste!':e>5?'  Perdiste':'');
+k.innerHTML='';if(ok||e>5){k.innerHTML='<button onclick="r()">Otra palabra</button>';return}
+[...'abcdefghijklmnopqrstuvwxyz'].forEach(l=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='padding:8px 10px;margin:2px';b.disabled=u.includes(l);b.onclick=()=>{u.push(l);if(!w.includes(l))e++;d()};k.appendChild(b)})}
+r();
+</script></body></html>
