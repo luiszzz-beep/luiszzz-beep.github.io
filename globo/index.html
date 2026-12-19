@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Globo</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><canvas id="c" width="320" height="360"></canvas><button id="b">Inflar</button></main>
+<script>
+const g=c.getContext('2d');let r=30,P=[];
+b.onclick=()=>{if(r<0)return;r+=10;if(r>110){for(let i=0;i<30;i++)P.push({x:160,y:180,vx:Math.random()*6-3,vy:-Math.random()*4-1,h:Math.random()*360,l:200});r=-1;setTimeout(()=>r=30,3000)}};
+(function f(){g.clearRect(0,0,320,360);
+if(r>0){g.fillStyle='#ee7fae';g.beginPath();g.ellipse(160,180,r,r*1.2,0,0,7);g.fill();g.strokeStyle='#666';g.beginPath();g.moveTo(160,180+r*1.2);g.lineTo(160,340);g.stroke()}
+P=P.filter(p=>p.l>0);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.01;p.vx+=Math.sin(p.l/8)*.1;p.l--;g.fillStyle=`hsl(${p.h},80%,60%)`;const w=Math.abs(Math.sin(p.l/3))*7+1;[-1,1].forEach(s=>{g.beginPath();g.ellipse(p.x+s*w,p.y,w,5,0,0,7);g.fill()})});
+requestAnimationFrame(f)})();
+</script></body></html>
