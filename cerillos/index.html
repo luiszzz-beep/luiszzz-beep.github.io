@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cerillos</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><canvas id="c" width="320" height="420"></canvas><button id="b">Prender cerillo</button></main>
+<script>
+const g=c.getContext('2d');let s=[];b.onclick=()=>s.push({x:160,y:300,l:0});
+(function f(){g.clearRect(0,0,320,420);g.fillStyle='#d29922';g.fillRect(155,320,10,90);g.fillStyle='#8b0000';g.fillRect(153,310,14,12);
+s=s.filter(p=>p.l<1);g.font='28px monospace';s.forEach(p=>{p.l+=.008;p.y-=.8;p.x=160+Math.sin(p.l*12)*8;g.globalAlpha=1-p.l;g.fillStyle='#ffe27a';g.fillText('✦',p.x-10,p.y)});g.globalAlpha=1;requestAnimationFrame(f)})();
+</script></body></html>
