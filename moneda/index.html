@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moneda</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="m" style="width:140px;height:140px;border-radius:50%;border:2px solid #d29922;margin:0 auto 20px;line-height:140px;font-size:60px;transition:transform .8s">☀️</div><button id="b">Tirar moneda</button><div id="o"></div></main>
+<script>
+let n=0;b.onclick=()=>{n+=1080;m.style.transform=`rotateY(${n}deg)`;o.textContent='';m.textContent='…';
+setTimeout(()=>{const r=Math.random()<.5;m.textContent=r?'🦅':'☀️';o.textContent=r?'Águila':'Sol'},800)};
+</script></body></html>
