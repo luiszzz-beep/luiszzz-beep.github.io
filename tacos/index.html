@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Lluvia de tacos</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main style="padding-top:80px"><div id="s">Tacos: 0</div><canvas id="c" width="320" height="440" style="touch-action:none;border:1px solid #333"></canvas></main>
+<script>
+const g=c.getContext('2d');let T=[],px=160,sc=0,n=0;
+function mv(e){const r=c.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;px=Math.max(30,Math.min(290,x*320/r.width));e.preventDefault()}
+c.addEventListener('touchstart',mv,{passive:false});c.addEventListener('touchmove',mv,{passive:false});c.addEventListener('mousemove',mv);
+g.font='28px monospace';g.textAlign='center';
+(function f(){g.clearRect(0,0,320,440);if(++n%40==0)T.push({x:20+Math.random()*280,y:0,v:2+Math.random()*2});
+g.fillStyle='#ddd';g.fillRect(px-32,420,64,5);
+T=T.filter(t=>{t.y+=t.v;if(t.y>400&&t.y<430&&Math.abs(t.x-px)<36){sc++;s.textContent='Tacos: '+sc+(sc%10==0?' · ¡Taco de oro! 🌮✨':'');return false}return t.y<460});
+T.forEach(t=>g.fillText('🌮',t.x,t.y));requestAnimationFrame(f)})();
+</script></body></html>
