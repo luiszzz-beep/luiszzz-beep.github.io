@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volcán</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><canvas id="c" width="320" height="420"></canvas><button id="b">Erupción</button></main>
+<script>
+const g=c.getContext('2d');let P=[];
+function er(){for(let i=0;i<150;i++)P.push({x:160,y:200,vx:Math.random()*8-4,vy:-6-Math.random()*8,h:Math.random()*360,l:120})}
+b.onclick=er;c.onclick=er;
+(function f(){g.clearRect(0,0,320,420);g.fillStyle='#2b1a14';g.beginPath();g.moveTo(40,420);g.lineTo(130,200);g.lineTo(190,200);g.lineTo(280,420);g.fill();
+P=P.filter(p=>p.l>0);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l--;g.globalAlpha=p.l/120;g.fillStyle=`hsl(${p.h},85%,60%)`;g.fillRect(p.x,p.y,5,5)});g.globalAlpha=1;requestAnimationFrame(f)})();
+</script></body></html>
