@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Piedra papel tijera</title><link rel="stylesheet" href="../s.css"></head><body><a id="back" href="../">← volver</a>
+<main><div id="o" style="font-size:40px">Elige</div><div id="s">Tú 0 · Compu 0</div><br><button style="font-size:36px">✊</button><button style="font-size:36px">✋</button><button style="font-size:36px">✌️</button></main>
+<script>
+const E=['✊','✋','✌️'];let a=0,c=0;
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const k=Math.random()*3|0,r=(i-k+3)%3;if(r==1)a++;if(r==2)c++;o.textContent=E[i]+' vs '+E[k]+' · '+['Empate','Ganaste','Perdiste'][r];s.textContent=`Tú ${a} · Compu ${c}`});
+</script></body></html>
