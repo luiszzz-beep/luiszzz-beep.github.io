@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bola 8 - Proyecto 05</title>
+<style>
+html,body{margin:0;height:100%;background:#050505;color:#ddd;font-family:monospace;text-align:center}
+#back{position:fixed;top:16px;left:16px;border:1px solid #444;padding:10px 16px;color:#ddd;text-decoration:none;font-size:14px;background:#050505}
+#q{margin-top:100px;color:#888;font-size:14px}
+#ball{width:240px;height:240px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#444,#000 60%);border:1px solid #333;margin:30px auto;display:flex;align-items:center;justify-content:center;font-size:90px;cursor:pointer;transition:transform .15s}
+#ball.s{animation:sh .5s}
+@keyframes sh{20%{transform:translateX(-12px) rotate(-6deg)}40%{transform:translateX(12px) rotate(6deg)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+#a{font-size:20px;min-height:30px;padding:0 20px}
+</style></head><body>
+<a id="back" href="../">← volver</a>
+<div id="q">Piensa una pregunta y toca la bola</div>
+<div id="ball">8</div><div id="a"></div>
+<script>
+const A=['Sí','No','Tal vez','Obvio','Ni lo pienses','Pregunta otra vez','Todo apunta a que sí','Mejor no','Sin duda','Ahorita no'];
+const b=document.getElementById('ball'),a=document.getElementById('a');
+b.onclick=()=>{a.textContent='';b.textContent='8';b.classList.remove('s');void b.offsetWidth;b.classList.add('s');
+ setTimeout(()=>{a.textContent=A[Math.random()*A.length|0];b.textContent='?'},500)};
+</script></body></html>
