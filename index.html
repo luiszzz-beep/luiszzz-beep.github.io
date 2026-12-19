@@ -1,20 +1,57 @@
 <!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>luiszzz-beep</title>
-<style>body{background:#0d0d0d;text-align:center;font-family:Arial;padding:40px;color:white}h1{color:white}a{display:block;background:#1e1e1e;color:white;text-decoration:none;padding:16px;margin:15px auto;width:80%;max-width:300px;border-radius:12px;font-size:18px;border:1px solid #333}</style>
-</head>
-<body>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>luiszzz-beep</title>
+<style>
+body{background:#0d0d0d;text-align:center;font-family:Arial;padding:40px 0;color:white;margin:0}
+h1{color:white}
+p{color:#888}
+input{width:80%;max-width:300px;box-sizing:border-box;background:#0d0d0d;color:white;border:1px solid #333;padding:14px;font-size:16px;border-radius:12px;margin-bottom:10px}
+a{display:block;background:#1e1e1e;color:white;text-decoration:none;padding:16px;margin:15px auto;width:80%;max-width:300px;border-radius:12px;font-size:18px;border:1px solid #333;box-sizing:content-box}
+a:active{background:#2a2a2a}
+</style></head><body>
 <h1>luiszzz-beep</h1>
 <p>Mis proyectos</p>
+<input id="q" placeholder="buscar proyecto...">
+<div id="l">
 <a href="ramo/">Ramo - Proyecto 01</a>
-  <a href="girasoles/">Girasoles - Proyecto 02</a>
-   <a href="gerberas/">Gerberas - Proyecto 01</a>
-  <a href="misma-luna/">Misma Luna</a>
-  <a href="frecuencia/">Frecuencia</a>
-  <a href="eco/">Eco</a>
-  <a href="tulipanes/">Tulipanes - Proyecto 07</a>
-  <a href="atrapa-estrellas/">Atrapa Estrellas - Proyecto 08</a>
-  <a href="carta/">Carta - Proyecto 09</a>
-  
-</body>
-</html>
+<a href="girasoles/">Girasoles - Proyecto 02</a>
+<a href="gerberas/">Gerberas - Proyecto 01</a>
+<a href="misma-luna/">Misma Luna</a>
+<a href="frecuencia/">Frecuencia</a>
+<a href="eco/">Eco</a>
+<a href="tulipanes/">Tulipanes - Proyecto 07</a>
+<a href="atrapa-estrellas/">Atrapa Estrellas - Proyecto 08</a>
+<a href="carta/">Carta - Proyecto 09</a>
+<a href="lluvia/">Lluvia de código</a>
+<a href="teclado/">Teclado floral</a>
+<a href="ruleta/">Ruleta de qué hacer hoy</a>
+<a href="bola8/">Bola 8 mágica</a>
+<a href="serpiente/">Serpiente que come pétalos</a>
+<a href="adivina/">Adivina el número</a>
+<a href="excusas/">Generador de excusas</a>
+<a href="chicles/">Máquina de chicles</a>
+<a href="cerillos/">Caja de cerillos</a>
+<a href="globo/">Globo que no explota</a>
+<a href="abrazos/">Cajero de abrazos</a>
+<a href="semaforo/">Semáforo del humor</a>
+<a href="dado/">Dado de citas</a>
+<a href="moneda/">Moneda de quién paga</a>
+<a href="ppt/">Piedra, papel o tijera</a>
+<a href="ahorcado/">Ahorcado de palabras bonitas</a>
+<a href="horoscopo/">Horóscopo de broma</a>
+<a href="hambre/">Medidor de hambre</a>
+<a href="chistes/">Chistes malos infinitos</a>
+<a href="adivinanzas/">Adivinanzas</a>
+<a href="retos/">Retos de 10 segundos</a>
+<a href="apodos/">Generador de apodos</a>
+<a href="superpoder/">Generador de superpoder</a>
+<a href="volcan/">Volcán de colores</a>
+<a href="tacos/">Lluvia de tacos</a>
+<a href="contador/">Contador</a>
+<a href="burbujero/">Burbujero</a>
+</div>
+<script>
+q.oninput=()=>{const v=q.value.toLowerCase();document.querySelectorAll('#l a').forEach(a=>a.style.display=a.textContent.toLowerCase().includes(v)?'block':'none')};
+</script>
+</body></html>
